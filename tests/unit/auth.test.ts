@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { safeNext } from "@/lib/auth/redirect";
-import { addressSchema, issuesByField, loginSchema, profileSchema, resetPasswordSchema, signupSchema, trackSchema } from "@/lib/auth/schemas";
+import { addressSchema, changePasswordSchema, issuesByField, loginSchema, profileSchema, resetPasswordSchema, signupSchema, trackSchema } from "@/lib/auth/schemas";
 
 describe("safeNext (no open redirects)", () => {
   it("keeps paths on this site", () => {
@@ -57,6 +57,25 @@ describe("account form validation", () => {
     expect(errs({ name: "Al" }).name).toBeDefined();
     expect(errs({ name: "12345" }).name).toBeDefined();
     expect(resetPasswordSchema.safeParse({ password: "newpass99", confirmPassword: "newpass99" }).success).toBe(true);
+  });
+
+  it("change password: current password required, new one twice, strong and different", () => {
+    const ok = { currentPassword: "OldPass2026", password: "NewPass2027", confirmPassword: "NewPass2027" };
+    expect(changePasswordSchema.safeParse(ok).success).toBe(true);
+    const errors = (v: Record<string, unknown>) => {
+      const r = changePasswordSchema.safeParse(v);
+      return r.success ? {} : issuesByField(r.error);
+    };
+    expect(errors({ ...ok, currentPassword: "" })).toEqual({ currentPassword: "Enter your current password." });
+    expect(errors({ ...ok, confirmPassword: "NewPass2028" })).toEqual({ confirmPassword: "Passwords do not match." });
+    expect(errors({ ...ok, password: "short1", confirmPassword: "short1" }).password).toBe("Use at least 8 characters.");
+    expect(errors({ ...ok, password: "lettersonly", confirmPassword: "lettersonly" }).password).toBe("Use at least one letter and one number.");
+    expect(errors({ ...ok, password: "x".repeat(70) + "12", confirmPassword: "x".repeat(70) + "12" })).toEqual({});
+    expect(errors({ ...ok, password: "x".repeat(72) + "1", confirmPassword: "x".repeat(72) + "1" }).password).toBe("Use at most 72 characters.");
+    expect(errors({ ...ok, password: "OldPass2026", confirmPassword: "OldPass2026" })).toEqual({
+      password: "Choose a new password that is different from your current one.",
+    });
+    expect(errors({ password: 1, confirmPassword: null }).currentPassword).toBe("Enter your current password.");
   });
 
   it("profile phone is optional but must be Pakistani when given", () => {

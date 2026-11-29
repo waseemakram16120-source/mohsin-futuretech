@@ -3,12 +3,18 @@ import Link from "next/link";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { ResetPasswordForm } from "@/components/auth/AuthForms";
 import { FormMessage } from "@/components/forms/Field";
+import { redirect } from "next/navigation";
+import { isRecoverySession } from "@/lib/auth/recovery";
 import { getSessionUser } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Choose a new password", robots: { index: false } };
 
 export default async function ResetPasswordPage() {
   const user = await getSessionUser();
+  // Without the current password this page is for emailed reset links only;
+  // a normal signed-in session changes its password on /account/password.
+  if (user && !(await isRecoverySession(await createClient()))) redirect("/account/password");
   return (
     <AuthShell title="Choose a new password" intro={user ? `For ${user.email}.` : undefined}>
       {user ? (

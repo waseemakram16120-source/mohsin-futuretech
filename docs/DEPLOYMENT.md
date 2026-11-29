@@ -130,6 +130,15 @@ Dashboard → **Authentication**:
      body = contents of `supabase/templates/recovery.html`
 5. **Rate Limits**: keep the defaults.
 
+**No SMTP yet?** Then turn **Confirm email off** (otherwise new customers
+cannot activate their accounts) and expect "Forgot password?" emails to
+arrive rarely or not at all (Supabase's built-in sender is limited to a few
+per hour). Signed-in users — the owner included — change their password at
+**Admin → Change password** / **My Account → Password**, which needs no
+email. A locked-out user can be helped from Supabase → Authentication →
+Users (send a recovery link, or set a temporary password with the SQL in §5).
+Set up SMTP and turn Confirm email back on as soon as possible.
+
 **Check:** later (step 7) a password-reset email arrives and its link opens
 `https://your-domain/auth/confirm…` and then the "Choose a new password" page.
 
@@ -172,8 +181,8 @@ home page loads.
 
 ## 5. Create the first admin
 
-1. On the live site, **Create account** with the owner's email and confirm it
-   from the email.
+1. On the live site, **Create account** with the owner's email (and confirm it
+   from the email, if Confirm email is on).
 2. Supabase → **SQL Editor**, run (replace the email):
 
    ```sql
@@ -184,6 +193,17 @@ home page loads.
 To add staff, repeat with their email. To remove admin rights:
 `update public.profiles set role = 'customer' where email = '…';`
 Give admin only to people who handle orders and payments.
+
+**Locked out and no email (no SMTP)?** Set a temporary password in the SQL
+Editor (replace both values), sign in with it, then change it at once at
+**Admin → Change password**:
+
+```sql
+update auth.users
+set encrypted_password = extensions.crypt('Temporary-Pass-2026', extensions.gen_salt('bf')),
+    updated_at = now()
+where email = 'owner@example.com';
+```
 
 **Check:** `/admin` shows the Dashboard; a non-admin account sees "Access denied".
 

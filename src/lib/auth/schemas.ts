@@ -53,6 +53,19 @@ export const resetPasswordSchema = z
   .object({ password: newPassword, confirmPassword: z.string() })
   .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Passwords do not match." });
 
+/** Signed-in password change: the current password is re-checked with Supabase Auth. */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string({ error: "Enter your current password." }).min(1, "Enter your current password.").max(200),
+    password: newPassword,
+    confirmPassword: z.string(),
+  })
+  .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Passwords do not match." })
+  .refine((v) => v.password !== v.currentPassword, {
+    path: ["password"],
+    message: "Choose a new password that is different from your current one.",
+  });
+
 export const profileSchema = z.object({ name, phone: pkPhone(false) });
 
 export const addressSchema = z.object({

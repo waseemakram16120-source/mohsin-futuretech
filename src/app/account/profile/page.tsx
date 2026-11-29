@@ -23,8 +23,8 @@ export default async function ProfilePage() {
       </div>
       <p className="mt-8 text-sm text-ink-soft">
         Want to change your password?{" "}
-        <Link href="/forgot-password" className="underline underline-offset-4">
-          Send me a reset link
+        <Link href="/account/password" className="underline underline-offset-4">
+          Change password
         </Link>
         .
       </p>

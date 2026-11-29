@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { markRecoverySession } from "@/lib/auth/recovery";
 import { safeNext } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,6 +27,9 @@ export async function GET(request: NextRequest) {
   } else if (code) {
     ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
   }
+
+  // A password-reset link: let this session (and only this one) use /reset-password.
+  if (ok && (type === "recovery" || (code && next === "/reset-password"))) await markRecoverySession(supabase);
 
   const target = ok ? next : `/login?error=link`;
   return NextResponse.redirect(new URL(target, request.url), { status: 303 });

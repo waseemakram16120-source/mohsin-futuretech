@@ -21,7 +21,7 @@ Code: GitHub `waseemakram16120-source/mohsin-futuretech` — pull request #1
 | §9 Technology | Next.js (React) + Node.js server routes, Supabase (database, login, file storage), responsive design, cloud hosting on Vercel. |
 | §10 Security & performance | Protected admin access, database access rules on every table, validation everywhere, private receipt storage, security headers, Lighthouse 99–100 on desktop; tested at 360–1440 px. Backups: see `DEPLOYMENT.md` §9. |
 | §11 Deliverables | Website, admin, payment workflow, reports, database setup, deployment guide, testing, admin guidance — all in this repository. |
-| **Extra (requested later)** | **Live chat** between customers and the store (Admin → Messages). |
+| **Extra (requested later)** | **Live chat** between customers and the store (Admin → Messages). **Change password** for admins and customers (current password + new one twice; works without email). |
 | Extra (included) | Order tracking without an account, wishlist across devices, coupons admin, store settings page, stock history, sitemap / SEO, Shipping & Returns, Contact, Privacy and Terms pages. |
 
 Not included, as stated in proposal §13: automatic payment gateway, courier
@@ -40,7 +40,7 @@ integration, advanced accounting. (A gateway-ready core exists for later; see
 
 ## 3. Quality at handover
 
-- Automated tests: **127 unit, 93 database, 213 end-to-end** (desktop and
+- Automated tests: **128 unit, 93 database, 223 end-to-end** (desktop and
   phone) — all passing; also run by GitHub Actions on every pull request.
 - `npm audit`: 0 vulnerabilities. Lighthouse desktop 99–100; mobile see QA report.
 - Accessibility: automated WCAG A/AA checks on every key page.
@@ -87,6 +87,7 @@ Follow [`DEPLOYMENT.md`](DEPLOYMENT.md). In short:
 - [ ] Admin can adjust stock and see the history
 - [ ] Admin can see daily / monthly reports and download the CSV
 - [ ] Customer and admin can chat live
+- [ ] Admin can change the password (Admin → Change password) and sign in with the new one
 - [ ] Contact details, WhatsApp and wallet numbers are correct
 
 Signed (client): ____________________  Date: ____________

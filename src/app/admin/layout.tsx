@@ -42,6 +42,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     { href: "/admin/reports", label: "Reports" },
     { href: "/admin/coupons", label: "Coupons" },
     { href: "/admin/settings", label: "Settings" },
+    { href: "/admin/password", label: "Change password" },
   ];
   return (
     <div className="container-page py-6 sm:py-8">

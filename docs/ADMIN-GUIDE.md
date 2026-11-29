@@ -11,7 +11,14 @@ For the store owner and staff. Everything is done in the browser at
 
 1. Open the site → **Sign in** (person icon) with your admin email and password.
 2. Go to **`/admin`**, or My Account → **Store admin**.
-3. Forgot your password? Use **Forgot password?** on the sign-in page.
+3. **Change your password:** Admin menu → **Change password** (or My Account
+   → **Password**). Enter your current password, then the new one twice
+   (at least 8 characters, with a letter and a number). Your other devices
+   are signed out. This works without email.
+4. Forgot your password? **Forgot password?** on the sign-in page emails a
+   reset link — this only works once the site's email sending (SMTP) is set
+   up. Until then, ask the developer: they can send a reset from the
+   Supabase dashboard or set a temporary password.
 
 Only accounts made admin by the developer can open the admin area. Never share
 your password; each staff member should have their own account.
@@ -217,6 +224,8 @@ All dates are Pakistan time.
 ## Roman Urdu khulasa
 
 **Login:** site par apne admin email se Sign in karein, phir `/admin` kholein.
+
+**Password badalna:** Admin menu mein **Change password** kholein. Pehle purana password likhein, phir naya password do dafa. Naya password kam az kam 8 characters ka ho, aur us mein ek harf aur ek number zaroor ho. Is ke liye email ki zaroorat nahi. Aap ke baqi devices khud sign out ho jayenge. Password bhool jayein to developer se kahein.
 
 **Rozana ka kaam:**
 1. **Dashboard** par peela dabba "Needs your attention" dekhein. Is mein woh sab hota hai jo aaj karna hai.

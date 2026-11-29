@@ -3,7 +3,16 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/auth/redirect";
-import { forgotPasswordSchema, issuesByField, loginSchema, resetPasswordSchema, signupSchema } from "@/lib/auth/schemas";
+import { clearRecoverySession, isRecoverySession } from "@/lib/auth/recovery";
+import {
+  changePasswordSchema,
+  forgotPasswordSchema,
+  issuesByField,
+  loginSchema,
+  resetPasswordSchema,
+  signupSchema,
+} from "@/lib/auth/schemas";
+import { getSessionUser } from "@/lib/auth/session";
 import { clientIp, createRateLimiter } from "@/lib/checkout/rate-limit";
 import { getPublicEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
@@ -21,6 +30,9 @@ const AUTH_LIMIT = Number(process.env.AUTH_RATE_LIMIT) || 10;
 const loginLimiter = createRateLimiter({ limit: AUTH_LIMIT, windowMs: 10 * 60 * 1000 });
 const signupLimiter = createRateLimiter({ limit: AUTH_LIMIT, windowMs: 60 * 60 * 1000 });
 const emailLimiter = createRateLimiter({ limit: Math.max(3, Math.floor(AUTH_LIMIT / 2)), windowMs: 60 * 60 * 1000 });
+// Per account, so a stolen session cannot guess the current password.
+const PASSWORD_CHANGE_LIMIT = Number(process.env.PASSWORD_CHANGE_LIMIT) || 5;
+const passwordChangeLimiter = createRateLimiter({ limit: PASSWORD_CHANGE_LIMIT, windowMs: 15 * 60 * 1000 });
 
 const TOO_MANY = "Too many attempts. Please wait a few minutes and try again.";
 const str = (form: FormData, key: string) => {
@@ -112,6 +124,7 @@ export async function requestPasswordReset(_prev: FormState, form: FormData): Pr
   };
 }
 
+/** /reset-password — only for a session opened from an emailed recovery link. */
 export async function updatePassword(_prev: FormState, form: FormData): Promise<FormState> {
   const parsed = resetPasswordSchema.safeParse({
     password: str(form, "password"),
@@ -124,12 +137,55 @@ export async function updatePassword(_prev: FormState, form: FormData): Promise<
   if (!data.user) {
     return { message: "Your reset link has expired. Please request a new one." };
   }
+  if (!(await isRecoverySession(supabase))) {
+    return { message: "To change your password while signed in, use Change password (it asks for your current password)." };
+  }
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
     if (error.code === "same_password") return { errors: { password: "Choose a password you haven't used before." } };
+    if (error.code === "weak_password") return { errors: { password: "Choose a stronger password." } };
     return { message: "We couldn't update your password. Please request a new reset link." };
   }
+  await clearRecoverySession();
+  // Whoever knew the old password is signed out everywhere else.
+  await supabase.auth.signOut({ scope: "others" });
   redirect("/account?updated=password");
+}
+
+/**
+ * Change password while signed in (account and admin). Works without email:
+ * the current password is checked by signing in again with it, which also
+ * gives this browser a fresh session; every other session is then signed out.
+ */
+export async function changePassword(_prev: FormState, form: FormData): Promise<FormState> {
+  const user = await getSessionUser();
+  if (!user) return { message: "Your session has ended. Please sign in again." };
+  const parsed = changePasswordSchema.safeParse({
+    currentPassword: str(form, "currentPassword"),
+    password: str(form, "password"),
+    confirmPassword: str(form, "confirmPassword"),
+  });
+  if (!parsed.success) return { errors: issuesByField(parsed.error) };
+  // Counts every check of the current password (typing mistakes above don't).
+  if (!passwordChangeLimiter.check(user.id).ok) return { message: TOO_MANY };
+
+  const supabase = await createClient();
+  const check = await supabase.auth.signInWithPassword({ email: user.email, password: parsed.data.currentPassword });
+  if (check.error || check.data.user?.id !== user.id) {
+    if (check.error?.status === 429) return { message: TOO_MANY };
+    return { errors: { currentPassword: "Your current password is incorrect." } };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) {
+    if (error.code === "same_password") return { errors: { password: "Choose a password you haven't used before." } };
+    if (error.code === "weak_password") return { errors: { password: "Choose a stronger password." } };
+    console.error("[auth] password change failed", error.code);
+    return { message: "We couldn't change your password right now. Please try again." };
+  }
+  await clearRecoverySession();
+  await supabase.auth.signOut({ scope: "others" });
+  return { ok: true, message: "Your password has been changed. Any other devices were signed out." };
 }
 
 export async function signOut() {
