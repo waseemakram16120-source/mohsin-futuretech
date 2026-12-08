@@ -119,18 +119,17 @@
 }
 
 /*
- * Home features strip: fade + slide in while scrolling into view.
+ * Home features strip: cards slide up into place while scrolling into view.
  * Scroll-driven CSS animation, so no JavaScript and no hidden content where
  * the browser lacks support (the cards simply show), and nothing moves for
- * visitors who prefer reduced motion.
+ * visitors who prefer reduced motion. Only position and scale animate, never
+ * opacity: a card resting half in view must keep full text contrast.
  */
 @keyframes reveal-up {
   from {
-    opacity: 0;
-    transform: translateY(1.5rem);
+    transform: translateY(2rem) scale(0.97);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }

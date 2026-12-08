@@ -31,12 +31,16 @@ test("shows the four feature cards with real details", async ({ page }) => {
   expect(results.violations).toEqual([]);
 });
 
-test("cards end fully visible after scrolling into view", async ({ page }) => {
+test("cards never fade (full text contrast) and end in place after scrolling", async ({ page }) => {
   await page.goto("/");
+  for (const card of await strip(page).getByTestId("feature-card").all()) {
+    expect(await card.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  }
   const last = strip(page).getByTestId("feature-card").last();
   await last.scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 400);
-  await expect.poll(() => last.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
+  await last.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expect.poll(() => last.evaluate((el) => getComputedStyle(el).transform)).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
 });
 
 test("no animation for visitors who prefer reduced motion", async ({ browser }) => {

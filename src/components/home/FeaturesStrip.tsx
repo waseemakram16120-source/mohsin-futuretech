@@ -7,7 +7,7 @@ const actionClass =
   "mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-accent";
 
 /**
- * Four feature cards under the hero. Each card fades and slides in as it
+ * Four feature cards under the hero. Each card slides up into place as it
  * scrolls into view (pure CSS, `.reveal-on-scroll` in globals.css): no
  * JavaScript, nothing hidden if the browser can't animate, and no motion at
  * all for visitors who ask for reduced motion.
