@@ -64,8 +64,15 @@ Follow [`DEPLOYMENT.md`](DEPLOYMENT.md). In short:
 
 - [ ] Real products, photos, prices and stock (17 sample products exist only on
       test databases).
-- [ ] Approval of the Shipping & Returns, Privacy and Terms wording in
-      `src/config/policies.ts` (pages show "Draft wording" until then).
+- [ ] Approval of the policy wording (Shipping, Return, Refund, Privacy,
+      Terms) — pages show "Draft wording" until `draft: false` in
+      `src/config/policies.ts`.
+- [ ] Answers for the highlighted **[[To be confirmed]]** parts of the policies
+      (list: `PENDING_CLIENT_INFO` in `src/config/policies.ts`): return window
+      in days; items that cannot be returned; condition of returned items;
+      damaged / wrong items; refund method and timeline; how COD orders are
+      refunded; worldwide countries, worldwide shipping rate and who pays
+      customs duties.
 - [ ] Domain name and access to its DNS; a Supabase (Pro recommended) and Vercel
       account; an email sending service (SMTP).
 

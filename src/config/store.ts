@@ -37,7 +37,6 @@ export const storeConfig = {
     charge: 250,
     /** Orders at or above this subtotal (after discount) ship free. */
     freeDeliveryMin: 5000,
-    estimate: "3–5 working days",
   },
   inventory: {
     /** Variants at or below this quantity show as "low stock". */

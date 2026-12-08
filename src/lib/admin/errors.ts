@@ -13,6 +13,7 @@ const MESSAGES: Record<string, string> = {
   invalid_quantity: "Enter a whole number that is not zero.",
   stock_negative: "Stock can't go below zero.",
   variant_not_found: "Variant not found.",
+  contact_not_found: "Message not found.",
 };
 
 export function adminErrorMessage(code: string | undefined | null): string {

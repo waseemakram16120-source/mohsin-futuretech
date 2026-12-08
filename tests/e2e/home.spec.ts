@@ -44,7 +44,7 @@ test.describe("homepage", () => {
 test.describe("layout", () => {
   test("announcement bar and footer use store settings", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("Free delivery on orders of Rs 5,000 or more").first()).toBeVisible();
+    await expect(page.getByText("Free delivery in Pakistan on orders of Rs 5,000 or more").first()).toBeVisible();
     const footer = page.getByRole("contentinfo");
     await expect(footer.getByRole("list", { name: "Payment methods" }).getByRole("listitem")).toHaveText([
       "Cash on Delivery",

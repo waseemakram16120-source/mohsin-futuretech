@@ -327,6 +327,12 @@ export async function saveSettings(input: unknown): Promise<CatalogResult> {
       easypaisa_account_number: s.easypaisaNumber,
       jazzcash_account_name: s.jazzcashName,
       jazzcash_account_number: s.jazzcashNumber,
+      ...(s.announcementText !== undefined ? { announcement_text: s.announcementText } : {}),
+      ...(s.policyShipping !== undefined ? { policy_shipping: s.policyShipping } : {}),
+      ...(s.policyReturn !== undefined ? { policy_return: s.policyReturn } : {}),
+      ...(s.policyRefund !== undefined ? { policy_refund: s.policyRefund } : {}),
+      ...(s.policyPrivacy !== undefined ? { policy_privacy: s.policyPrivacy } : {}),
+      ...(s.policyTerms !== undefined ? { policy_terms: s.policyTerms } : {}),
     })
     .eq("id", 1);
   if (error) {

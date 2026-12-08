@@ -115,6 +115,15 @@ Good to know:
   WhatsApp.
 - Never ask for or accept a customer's PIN, OTP or card number in chat.
 
+### Contact form messages
+
+Messages sent from the **Contact us** page appear in **Admin → Messages →
+Contact form** (they are counted in the Messages number in the menu). Each
+shows the name, email, phone (if given), order number (if given) and the
+message. Use **Reply by email** or **WhatsApp**, then **Archive** it; archived
+messages stay under **Archived**. The form allows a few messages per hour from
+one person, to stop spam.
+
 ## 5. Products
 
 **Admin → Products → Add product**
@@ -198,6 +207,15 @@ All dates are Pakistan time.
 - **EasyPaisa and JazzCash account name and number** — customers send money
   exactly to what is written here, so **double-check every digit**. A wallet
   only appears at checkout when both its name and number are filled in.
+- **Announcement line** — the text at the top of every page (up to 160
+  characters). Leave it empty for the standard line about Pakistan and
+  worldwide delivery times.
+- **Policy pages** — Shipping, Return, Refund, Privacy, Terms & conditions.
+  Leave a box empty to show the standard wording, or press **Start from
+  default text** and change it. Write `## ` before a heading, `- ` before a
+  bullet point, and leave an empty line between paragraphs. Text in
+  `[[double brackets]]` shows highlighted as *to be confirmed* — replace it
+  with the real answer.
 
 ## 12. Safety rules
 

@@ -22,7 +22,9 @@ const PUBLIC_PAGES = [
   "/login",
   "/signup",
   "/size-guide",
-  "/shipping-returns",
+  "/shipping-policy",
+  "/return-policy",
+  "/refund-policy",
   "/contact",
   "/privacy",
   "/terms",
@@ -104,7 +106,9 @@ test("sitemap lists products and categories; robots keeps private areas out", as
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).toContain("/products/leather-belt</loc>");
   expect(sitemap).toContain("/collections/jackets</loc>");
-  expect(sitemap).toContain("/shipping-returns</loc>");
+  expect(sitemap).toContain("/shipping-policy</loc>");
+  expect(sitemap).toContain("/return-policy</loc>");
+  expect(sitemap).toContain("/refund-policy</loc>");
   expect(sitemap).not.toContain("/admin");
   expect(sitemap).not.toContain("/account");
   const robots = await (await request.get("/robots.txt")).text();
@@ -112,12 +116,12 @@ test("sitemap lists products and categories; robots keeps private areas out", as
   expect(robots).toMatch(/Sitemap: http:\/\/localhost:\d+\/sitemap\.xml/);
 });
 
-for (const path of ["/shipping-returns", "/contact", "/privacy", "/terms"]) {
+for (const path of ["/shipping-policy", "/contact", "/privacy", "/terms"]) {
   test(`${path} renders with store details and no WCAG violations`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByTestId("policy-draft")).toBeVisible(); // until the owner confirms the wording
-    if (path === "/shipping-returns") await expect(page.getByText("Rs 250")).toBeVisible();
+    if (path === "/shipping-policy") await expect(page.getByText("Rs 250")).toBeVisible();
     if (path === "/contact") await expect(page.getByRole("link", { name: "support@example.com" }).first()).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);

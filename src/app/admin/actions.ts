@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "@/lib/z";
 import { adminActionError } from "@/lib/admin/auth";
 import { adminErrorMessage } from "@/lib/admin/errors";
+import { CONTACT_STATUSES } from "@/lib/contact/schema";
 import { ORDER_STATUSES } from "@/lib/domain";
 import { createClient } from "@/lib/supabase/server";
 
@@ -58,4 +59,22 @@ export async function reviewPayment(input: z.input<typeof reviewSchema>): Promis
   revalidatePath("/admin", "layout");
   const done = { approve: "Payment approved.", reject: "Payment rejected — the customer can now resubmit.", mark_paid: "Marked as paid." };
   return { ok: true, message: done[parsed.data.action] };
+}
+
+const contactStatusSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(CONTACT_STATUSES),
+});
+
+/** Contact form messages (Admin → Messages → Contact form). */
+export async function setContactStatus(input: z.input<typeof contactStatusSchema>): Promise<AdminResult> {
+  const denied = await adminActionError();
+  if (denied) return { ok: false, message: denied };
+  const parsed = contactStatusSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Invalid request." };
+  const { error } = await (await createClient()).rpc("admin_set_contact_status", { p_id: parsed.data.id, p_status: parsed.data.status });
+  if (error) return { ok: false, message: adminErrorMessage(error.message) };
+  revalidatePath("/admin", "layout");
+  const done = { new: "Marked as unread.", read: "Marked as read.", archived: "Archived." };
+  return { ok: true, message: done[parsed.data.status] };
 }

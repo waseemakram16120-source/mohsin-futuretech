@@ -8,11 +8,12 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s · 
 
 async function badges() {
   const supabase = await createClient();
-  const [verify, pending, settings, chats] = await Promise.all([
+  const [verify, pending, settings, chats, contact] = await Promise.all([
     supabase.from("orders").select("id", { count: "exact", head: true }).eq("payment_status", "pending_verification"),
     supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("store_settings").select("low_stock_threshold").eq("id", 1).maybeSingle(),
     supabase.from("chat_conversations").select("id", { count: "exact", head: true }).eq("status", "open").gt("unread_for_admin", 0),
+    supabase.from("contact_messages").select("id", { count: "exact", head: true }).eq("status", "new"),
   ]);
   const low = await supabase
     .from("product_variants")
@@ -20,7 +21,7 @@ async function badges() {
     .eq("is_active", true)
     .eq("products.is_active", true)
     .lte("stock_quantity", settings.data?.low_stock_threshold ?? 5);
-  return { verify: verify.count ?? 0, pending: pending.count ?? 0, low: low.count ?? 0, chats: chats.count ?? 0 };
+  return { verify: verify.count ?? 0, pending: pending.count ?? 0, low: low.count ?? 0, chats: (chats.count ?? 0) + (contact.count ?? 0) };
 }
 
 /**

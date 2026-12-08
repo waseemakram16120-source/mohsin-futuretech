@@ -139,6 +139,12 @@ const settingsRowSchema = z
     jazzcash_account_number: z.string().nullable(),
     nayapay_account_name: z.string().nullable(),
     nayapay_account_number: z.string().nullable(),
+    announcement_text: z.string().nullable(),
+    policy_privacy: z.string().nullable(),
+    policy_terms: z.string().nullable(),
+    policy_shipping: z.string().nullable(),
+    policy_refund: z.string().nullable(),
+    policy_return: z.string().nullable(),
   })
   .partial();
 
@@ -152,6 +158,10 @@ export interface StoreSettings {
   freeDeliveryMin: number;
   lowStockThreshold: number;
   wallets: Record<"easypaisa" | "jazzcash" | "nayapay", { accountName: string | null; accountNumber: string | null }>;
+  /** Admin's announcement line; null = default from src/config/policies.ts. */
+  announcement: string | null;
+  /** Admin's policy text per page; null = default from src/config/policies.ts. */
+  policyText: Record<"privacy" | "terms" | "shipping" | "refund" | "return", string | null>;
 }
 
 const blank = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
@@ -172,6 +182,14 @@ export function mergeSettings(raw: unknown): StoreSettings {
       easypaisa: { accountName: blank(row.easypaisa_account_name), accountNumber: blank(row.easypaisa_account_number) },
       jazzcash: { accountName: blank(row.jazzcash_account_name), accountNumber: blank(row.jazzcash_account_number) },
       nayapay: { accountName: blank(row.nayapay_account_name), accountNumber: blank(row.nayapay_account_number) },
+    },
+    announcement: blank(row.announcement_text),
+    policyText: {
+      privacy: blank(row.policy_privacy),
+      terms: blank(row.policy_terms),
+      shipping: blank(row.policy_shipping),
+      refund: blank(row.policy_refund),
+      return: blank(row.policy_return),
     },
   };
 }

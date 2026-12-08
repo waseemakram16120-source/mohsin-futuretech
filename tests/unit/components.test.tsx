@@ -95,6 +95,19 @@ describe("Footer and WhatsApp", () => {
     expect(screen.getByRole("link", { name: "hello@shop.pk" })).toHaveAttribute("href", "mailto:hello@shop.pk");
   });
 
+  it("links every policy page", () => {
+    render(<Footer settings={mergeSettings(null)} shopLinks={[]} paymentMethods={["cod"]} />);
+    for (const [name, href] of [
+      ["Shipping policy", "/shipping-policy"],
+      ["Return policy", "/return-policy"],
+      ["Refund policy", "/refund-policy"],
+      ["Privacy policy", "/privacy"],
+      ["Terms & conditions", "/terms"],
+    ]) {
+      expect(screen.getAllByRole("link", { name })[0]).toHaveAttribute("href", href);
+    }
+  });
+
   it("hides the floating WhatsApp button without a number", () => {
     const { container } = render(<WhatsAppButton href={null} />);
     expect(container).toBeEmptyDOMElement();

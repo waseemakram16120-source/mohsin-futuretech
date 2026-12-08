@@ -3,7 +3,7 @@ import { PAYMENT_METHOD_LABELS, storeConfig, type PaymentMethod } from "@/config
 import { Icon } from "@/components/ui/Icon";
 import type { StoreSettings } from "@/lib/catalog/mappers";
 import { formatPrice } from "@/lib/format";
-import { HELP_LINKS, LEGAL_LINKS, type NavLink } from "./nav";
+import { HELP_LINKS, LEGAL_LINKS, POLICY_LINKS, type NavLink } from "./nav";
 
 function LinkList({ title, links }: { title: string; links: NavLink[] }) {
   return (
@@ -37,17 +37,18 @@ export function Footer({
   const year = new Date().getFullYear();
   return (
     <footer className="mt-24 bg-ink text-surface">
-      <div className="container-page grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
+      <div className="container-page grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]">
         <div>
           <p className="font-display text-2xl font-semibold">{settings.storeName}</p>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-surface/75">{storeConfig.tagline}</p>
           <p className="mt-6 text-sm text-surface/75">
-            Free delivery on orders of {formatPrice(settings.freeDeliveryMin)} or more.
+            Free delivery in Pakistan on orders of {formatPrice(settings.freeDeliveryMin)} or more.
           </p>
         </div>
 
         <LinkList title="Shop" links={shopLinks} />
         <LinkList title="Help" links={HELP_LINKS} />
+        <LinkList title="Policies" links={POLICY_LINKS} />
 
         <div>
           <h2 className="eyebrow text-surface/60">Contact</h2>

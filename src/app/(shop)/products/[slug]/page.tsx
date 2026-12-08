@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { policies, policyPage } from "@/config/policies";
 import { GATEWAY_METHODS, PAYMENT_METHOD_LABELS, storeConfig } from "@/config/store";
 import { sizeChartFor } from "@/config/size-guide";
 import { ProductRail } from "@/components/home/sections";
@@ -106,8 +108,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
             <li className="flex gap-3">
               <Icon name="truck" className="size-5 shrink-0 text-accent" />
               <span>
-                Delivery in {storeConfig.delivery.estimate} across Pakistan. <strong className="font-semibold">Free</strong> on orders of{" "}
-                {formatPrice(settings.freeDeliveryMin)} or more, otherwise {formatPrice(settings.deliveryCharge)}.
+                Pakistan: {policies.shippingTimes.pakistan}. <strong className="font-semibold">Free</strong> on orders of{" "}
+                {formatPrice(settings.freeDeliveryMin)} or more, otherwise {formatPrice(settings.deliveryCharge)}. Worldwide:{" "}
+                {policies.shippingTimes.worldwide}.
               </span>
             </li>
             <li className="flex gap-3">
@@ -150,6 +153,28 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 </ul>
               </details>
             ) : null}
+            <details className="group py-4" data-testid="shipping-returns">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold">
+                Shipping &amp; returns
+                <Icon name="chevronDown" className="size-4 transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="mt-3 space-y-3 text-sm leading-relaxed text-ink-soft">
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                  <dt className="font-medium text-ink">Pakistan</dt>
+                  <dd>{policies.shippingTimes.pakistan}</dd>
+                  <dt className="font-medium text-ink">Worldwide</dt>
+                  <dd>{policies.shippingTimes.worldwide}</dd>
+                </dl>
+                <p>Return shipping is paid by the customer.</p>
+                <p className="flex flex-wrap gap-x-4 gap-y-1">
+                  {(["shipping", "return", "refund"] as const).map((k) => (
+                    <Link key={k} href={policyPage(k).path} className="font-medium text-ink underline underline-offset-4">
+                      {policyPage(k).title}
+                    </Link>
+                  ))}
+                </p>
+              </div>
+            </details>
           </div>
         </div>
       </div>
