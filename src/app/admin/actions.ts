@@ -1,11 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "@/lib/z";
 import { adminActionError } from "@/lib/admin/auth";
 import { adminErrorMessage } from "@/lib/admin/errors";
 import { CONTACT_STATUSES } from "@/lib/contact/schema";
 import { ORDER_STATUSES } from "@/lib/domain";
+import { REVIEW_STATUSES } from "@/lib/reviews/schema";
+import { CATALOG_TAG } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 
 export interface AdminResult {
@@ -76,5 +78,24 @@ export async function setContactStatus(input: z.input<typeof contactStatusSchema
   if (error) return { ok: false, message: adminErrorMessage(error.message) };
   revalidatePath("/admin", "layout");
   const done = { new: "Marked as unread.", read: "Marked as read.", archived: "Archived." };
+  return { ok: true, message: done[parsed.data.status] };
+}
+
+const reviewModerationSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(REVIEW_STATUSES),
+});
+
+/** Product reviews: approve / hide / back to pending. */
+export async function moderateReview(input: z.input<typeof reviewModerationSchema>): Promise<AdminResult> {
+  const denied = await adminActionError();
+  if (denied) return { ok: false, message: denied };
+  const parsed = reviewModerationSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Invalid request." };
+  const { error } = await (await createClient()).rpc("admin_moderate_review", { p_id: parsed.data.id, p_status: parsed.data.status });
+  if (error) return { ok: false, message: adminErrorMessage(error.message) };
+  updateTag(CATALOG_TAG); // product pages and the home page show approved reviews
+  revalidatePath("/admin", "layout");
+  const done = { approved: "Review approved — it is now on the site.", hidden: "Review hidden from the site.", pending: "Review moved back to pending." };
   return { ok: true, message: done[parsed.data.status] };
 }

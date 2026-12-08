@@ -49,12 +49,12 @@ export default defineConfig({
     trace: "off",
   },
   projects: [
-    { name: "desktop", testIgnore: /(checkout|payments|admin-catalog)\.spec/, use: desktop },
-    { name: "mobile", testIgnore: /(checkout|payments|admin-catalog)\.spec/, use: mobile },
-    // Admin catalogue tests add products/categories, so they run after the
-    // storefront tests that count products.
-    { name: "admin-desktop", testMatch: /admin-catalog\.spec/, use: desktop, dependencies: ["desktop", "mobile"] },
-    { name: "admin-mobile", testMatch: /admin-catalog\.spec/, use: mobile, dependencies: ["admin-desktop"] },
+    { name: "desktop", testIgnore: /(checkout|payments|admin-catalog|reviews)\.spec/, use: desktop },
+    { name: "mobile", testIgnore: /(checkout|payments|admin-catalog|reviews)\.spec/, use: mobile },
+    // Admin catalogue tests add products/categories, and review tests add
+    // reviews shown on the home page, so they run after the storefront tests.
+    { name: "admin-desktop", testMatch: /(admin-catalog|reviews)\.spec/, use: desktop, dependencies: ["desktop", "mobile"] },
+    { name: "admin-mobile", testMatch: /(admin-catalog|reviews)\.spec/, use: mobile, dependencies: ["admin-desktop"] },
     // Checkout tests change stock, coupons and orders, so the two device
     // runs go one after the other instead of in parallel.
     { name: "checkout-desktop", testMatch: /(checkout|payments)\.spec/, use: desktop },
@@ -74,6 +74,7 @@ export default defineConfig({
       TRACK_RATE_LIMIT: "500",
       CHAT_RATE_LIMIT: "500",
       CONTACT_RATE_LIMIT: "500",
+      REVIEW_RATE_LIMIT: "500",
       // Sandbox only: the internal test gateway stands in for JazzCash /
       // Easypaisa (whose adapters stay disabled until official docs arrive).
       PAYMENTS_ENV: "sandbox",

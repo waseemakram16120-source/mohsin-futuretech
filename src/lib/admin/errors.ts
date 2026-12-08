@@ -14,6 +14,7 @@ const MESSAGES: Record<string, string> = {
   stock_negative: "Stock can't go below zero.",
   variant_not_found: "Variant not found.",
   contact_not_found: "Message not found.",
+  review_not_found: "Review not found.",
 };
 
 export function adminErrorMessage(code: string | undefined | null): string {

@@ -124,6 +124,18 @@ message. Use **Reply by email** or **WhatsApp**, then **Archive** it; archived
 messages stay under **Archived**. The form allows a few messages per hour from
 one person, to stop spam.
 
+## 4b. Reviews
+
+Only a signed-in customer whose order containing the product was
+**Delivered** can review it (1–5 stars and a short text). New reviews wait in
+**Admin → Reviews → Pending** (the number in the menu) and are **not shown on
+the site** until you click **Approve**. To take an approved review down, open
+**Approved** and click **Hide**. If a customer edits their review, it goes back
+to Pending. The product page shows the average of approved reviews, and the
+home page shows a "Customer reviews" section only when at least one review is
+approved. There are no sample reviews: every review comes from a real
+delivered order.
+
 ## 5. Products
 
 **Admin → Products → Add product**
