@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { PAYMENT_METHOD_LABELS, storeConfig, type PaymentMethod } from "@/config/store";
+import { storeConfig } from "@/config/store";
 import { Icon } from "@/components/ui/Icon";
 import type { StoreSettings } from "@/lib/catalog/mappers";
 import { formatPrice } from "@/lib/format";
+import type { PaymentMark } from "@/lib/payments/marks";
 import { HELP_LINKS, LEGAL_LINKS, POLICY_LINKS, type NavLink } from "./nav";
 
 function LinkList({ title, links }: { title: string; links: NavLink[] }) {
@@ -28,11 +29,12 @@ function LinkList({ title, links }: { title: string; links: NavLink[] }) {
 export function Footer({
   settings,
   shopLinks,
-  paymentMethods,
+  paymentMarks,
 }: {
   settings: StoreSettings;
   shopLinks: NavLink[];
-  paymentMethods: readonly PaymentMethod[];
+  /** Only methods that work right now (see lib/payments/marks). */
+  paymentMarks: readonly PaymentMark[];
 }) {
   const year = new Date().getFullYear();
   return (
@@ -72,12 +74,19 @@ export function Footer({
           </ul>
           <h2 className="eyebrow mt-8 text-surface/60">We accept</h2>
           <ul className="mt-3 flex flex-wrap gap-2" aria-label="Payment methods">
-            {paymentMethods.map((method) => (
-              <li
-                key={method}
-                className="rounded-xs border border-surface/25 px-2.5 py-1 text-xs font-medium text-surface/90"
-              >
-                {PAYMENT_METHOD_LABELS[method]}
+            {paymentMarks.map((mark) => (
+              <li key={mark.id} data-mark={mark.id} className="flex">
+                {mark.artwork ? (
+                  // Official artwork, unmodified, on the white tile the brand
+                  // guidelines ask for. Plain <img>: tiny static SVGs.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={mark.artwork} alt={mark.label} width={48} height={30} className="h-[30px] w-12 rounded-[3px] bg-white object-contain p-1" />
+                ) : (
+                  <span className="inline-flex h-[30px] items-center gap-1.5 rounded-[3px] border border-surface/25 px-2.5 text-xs font-medium text-surface/90">
+                    {mark.id === "cod" ? <Icon name="cash" className="size-4" /> : null}
+                    {mark.label}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

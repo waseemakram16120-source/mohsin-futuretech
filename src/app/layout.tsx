@@ -11,7 +11,8 @@ import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { buildPrimaryNav } from "@/components/layout/nav";
 import type { Category } from "@/lib/catalog/mappers";
 import { getCategories, getStoreSettings } from "@/lib/catalog/queries";
-import { enabledPaymentMethods } from "@/lib/payments/registry";
+import { paymentMarks } from "@/lib/payments/marks";
+import { acceptedCardBrands, enabledPaymentMethods } from "@/lib/payments/registry";
 import { announcementText } from "@/lib/policies";
 import { whatsappLink } from "@/lib/whatsapp";
 import "./globals.css";
@@ -90,7 +91,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <main id="main" className="flex-1">
           {children}
         </main>
-        <Footer settings={settings} shopLinks={nav} paymentMethods={enabledPaymentMethods()} />
+        <Footer settings={settings} shopLinks={nav} paymentMarks={paymentMarks(enabledPaymentMethods(), acceptedCardBrands())} />
         <WhatsAppButton href={whatsappHref} />
         <ChatWidget storeName={settings.storeName} hours={policies.businessHours} whatsappHref={whatsappHref} />
         <AccountSync />
