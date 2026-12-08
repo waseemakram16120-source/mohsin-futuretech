@@ -24,6 +24,14 @@ function Segments({ segments }: { segments: Segment[] }) {
   );
 }
 
+/** Anchor for a heading: "Worldwide shipping" → "worldwide-shipping". */
+export function headingId(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 /** Renders policy text (see src/config/policies.ts for the format). */
 export function PolicyContent({ text }: { text: string }) {
   const blocks = parsePolicy(text);
@@ -32,7 +40,7 @@ export function PolicyContent({ text }: { text: string }) {
       {blocks.map((b, i) => {
         if (b.type === "heading") {
           return (
-            <h2 key={i} className="pt-6 font-display text-2xl text-ink first:pt-0">
+            <h2 key={i} id={headingId(b.text)} className="scroll-mt-24 pt-6 font-display text-2xl text-ink first:pt-0">
               {b.text}
             </h2>
           );

@@ -117,3 +117,30 @@
     display: none;
   }
 }
+
+/*
+ * Home features strip: fade + slide in while scrolling into view.
+ * Scroll-driven CSS animation, so no JavaScript and no hidden content where
+ * the browser lacks support (the cards simply show), and nothing moves for
+ * visitors who prefer reduced motion.
+ */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal-on-scroll {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--reveal-index, 0) * 8%) entry calc(70% + var(--reveal-index, 0) * 8%);
+    }
+  }
+}

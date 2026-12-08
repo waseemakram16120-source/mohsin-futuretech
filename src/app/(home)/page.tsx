@@ -5,13 +5,15 @@ import {
   ProductGrid,
   ProductRail,
   SaleBanner,
-  TrustStrip,
 } from "@/components/home/sections";
+import { FeaturesStrip } from "@/components/home/FeaturesStrip";
 import { HomeReviews } from "@/components/reviews/HomeReviews";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/States";
 import { countProducts, getCategories, getProductCards, getStoreSettings } from "@/lib/catalog/queries";
 import { discountPercent, fullRows } from "@/lib/format";
+import { featureCards } from "@/lib/home/features";
+import { enabledPaymentMethods } from "@/lib/payments/registry";
 import { getLatestReviews } from "@/lib/reviews/queries";
 
 export const revalidate = 60;
@@ -38,7 +40,7 @@ export default async function HomePage() {
   return (
     <>
       <Hero freeDeliveryMin={settings.freeDeliveryMin} images={heroImages} />
-      <TrustStrip freeDeliveryMin={settings.freeDeliveryMin} />
+      <FeaturesStrip cards={featureCards({ freeDeliveryMin: settings.freeDeliveryMin, paymentMethods: enabledPaymentMethods() })} />
 
       {hasProducts ? (
         <>
