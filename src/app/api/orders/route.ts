@@ -55,7 +55,9 @@ export async function POST(request: Request) {
     );
   }
   const { customer, items, paymentMethod, couponCode } = parsed.data;
-  if (!checkoutPaymentMethods(await getStoreSettings({ live: true })).includes(paymentMethod)) {
+  // Pakistan: only methods that work right now. Abroad: the payment link,
+  // which the store sends once the shipping fee is confirmed.
+  if (paymentMethod !== "payment_link" && !checkoutPaymentMethods(await getStoreSettings({ live: true })).includes(paymentMethod)) {
     return Response.json(
       { error: "This payment method is not available right now. Please choose another.", fieldErrors: { paymentMethod: "This payment method is not available right now." } },
       { status: 409 },
@@ -81,6 +83,7 @@ export async function POST(request: Request) {
       province: customer.province || null,
       postal_code: customer.postalCode || null,
       notes: customer.notes || null,
+      country: customer.country,
     },
     p_items: items.map((i) => ({ variant_id: i.variantId, quantity: i.quantity })),
     p_payment_method: paymentMethod,
@@ -102,7 +105,7 @@ export async function POST(request: Request) {
     return Response.json({ error: orderErrorMessage("unknown") }, { status: 500 });
   }
 
-  const order = data as { order_number: string; total_amount: number; payment_method: string; payment_status: string };
+  const order = data as { order_number: string; total_amount: number; payment_method: string; payment_status: string; shipping_pending: boolean };
   const jar = await cookies();
   const key = orderCookieKey();
   jar.set(ORDER_COOKIE, signOrders(key, rememberOrder(verifyOrders(key, jar.get(ORDER_COOKIE)?.value), order.order_number)), {
@@ -119,6 +122,7 @@ export async function POST(request: Request) {
       totalAmount: Number(order.total_amount),
       paymentMethod: order.payment_method,
       paymentStatus: order.payment_status,
+      shippingPending: order.shipping_pending,
     },
     { status: 201 },
   );

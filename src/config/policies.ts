@@ -109,7 +109,7 @@ Orders under {{free_delivery_min}}: {{delivery_charge}}. Orders of {{free_delive
 
 ## Worldwide shipping
 
-We ship worldwide. Shipping rates vary by country and are confirmed before payment. International customers can pay by bank transfer or a secure payment link (card payments coming soon).
+We ship worldwide. Shipping rates vary by country and are confirmed before payment. International customers pay by a secure payment link that we send after confirming the shipping fee (card payments coming soon).
 
 - Customs duties and import taxes: [[To be confirmed: who pays customs duties]]
 

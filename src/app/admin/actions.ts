@@ -63,6 +63,45 @@ export async function reviewPayment(input: z.input<typeof reviewSchema>): Promis
   return { ok: true, message: done[parsed.data.action] };
 }
 
+const shippingFeeSchema = z.object({
+  orderId: z.string().uuid(),
+  fee: z.coerce.number().min(0).max(1_000_000),
+});
+
+/** International order: set the shipping fee; the database recalculates the total. */
+export async function setShippingFee(input: z.input<typeof shippingFeeSchema>): Promise<AdminResult> {
+  const denied = await adminActionError();
+  if (denied) return { ok: false, message: denied };
+  const parsed = shippingFeeSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: adminErrorMessage("invalid_shipping_fee") };
+  const { error } = await (await createClient()).rpc("admin_set_shipping_fee", {
+    p_order_id: parsed.data.orderId,
+    p_fee: Math.round(parsed.data.fee * 100) / 100,
+  });
+  if (error) return { ok: false, message: adminErrorMessage(error.message) };
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: "Shipping fee saved. The customer now sees the new total." };
+}
+
+const paymentLinkSchema = z.object({
+  orderId: z.string().uuid(),
+  link: z.string().trim().max(500),
+});
+
+/** International order: paste (or clear) the payment link shown to the customer. */
+export async function setPaymentLink(input: z.input<typeof paymentLinkSchema>): Promise<AdminResult> {
+  const denied = await adminActionError();
+  if (denied) return { ok: false, message: denied };
+  const parsed = paymentLinkSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: adminErrorMessage("invalid_payment_link") };
+  const link = parsed.data.link;
+  if (link && !/^https:\/\/[^\s<>"]+$/.test(link)) return { ok: false, message: adminErrorMessage("invalid_payment_link") };
+  const { error } = await (await createClient()).rpc("admin_set_payment_link", { p_order_id: parsed.data.orderId, p_link: link || null });
+  if (error) return { ok: false, message: adminErrorMessage(error.message) };
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: link ? "Payment link saved. The customer sees it on their order page." : "Payment link removed." };
+}
+
 const contactStatusSchema = z.object({
   id: z.string().uuid(),
   status: z.enum(CONTACT_STATUSES),

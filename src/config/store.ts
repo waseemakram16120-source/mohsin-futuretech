@@ -57,12 +57,18 @@ export const storeConfig = {
 } as const;
 
 /** Every method the database knows (includes retired NayaPay for old orders). */
-export const ALL_PAYMENT_METHODS = ["cod", "easypaisa", "jazzcash", "nayapay"] as const;
+export const ALL_PAYMENT_METHODS = ["cod", "easypaisa", "jazzcash", "nayapay", "payment_link"] as const;
 export type AnyPaymentMethod = (typeof ALL_PAYMENT_METHODS)[number];
 
 /** Methods offered at checkout. JazzCash/Easypaisa also need an enabled gateway. */
 export const PAYMENT_METHODS = ["cod", "jazzcash", "easypaisa"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+/** Methods offered for delivery outside Pakistan (Phase 5). */
+export const INTERNATIONAL_PAYMENT_METHODS = ["payment_link"] as const;
+export type InternationalPaymentMethod = (typeof INTERNATIONAL_PAYMENT_METHODS)[number];
+/** Any method a new order can use. */
+export type CheckoutMethod = PaymentMethod | InternationalPaymentMethod;
 
 /** Methods paid online through a direct merchant gateway. */
 export const GATEWAY_METHODS = ["jazzcash", "easypaisa"] as const;
@@ -73,6 +79,7 @@ export const PAYMENT_METHOD_LABELS: Record<AnyPaymentMethod, string> = {
   jazzcash: "JazzCash",
   easypaisa: "Easypaisa",
   nayapay: "NayaPay",
+  payment_link: "Secure payment link",
 };
 
 export function isGatewayMethod(method: string): method is GatewayMethod {

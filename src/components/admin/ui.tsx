@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PAYMENT_METHOD_LABELS } from "@/config/store";
 import { Badge } from "@/components/ui/Badge";
-import { formatPkPhone } from "@/lib/checkout/phone";
+import { countryName, formatAnyPhone } from "@/lib/checkout/countries";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS, type OrderStatus, type PaymentStatus } from "@/lib/domain";
 import { formatPrice } from "@/lib/format";
 import type { AdminOrderRow } from "@/lib/admin/orders";
@@ -76,7 +76,8 @@ export function AdminOrderTable({ rows }: { rows: AdminOrderRow[] }) {
               <td className="px-4 py-3">
                 <p>{o.delivery_name}</p>
                 <p className="text-xs text-muted">
-                  {formatPkPhone(o.delivery_phone)} · {o.city}
+                  {formatAnyPhone(o.delivery_phone)} · {o.city}
+                  {o.country !== "PK" ? ` · ${countryName(o.country)}` : ""}
                 </p>
               </td>
               <td className="px-4 py-3">
@@ -86,7 +87,10 @@ export function AdminOrderTable({ rows }: { rows: AdminOrderRow[] }) {
                 <PaymentStatusBadge status={o.payment_status} />
                 <p className="mt-1 text-xs text-muted">{PAYMENT_METHOD_LABELS[o.payment_method]}</p>
               </td>
-              <td className="px-4 py-3 text-right font-semibold tabular-nums">{formatPrice(o.total_amount)}</td>
+              <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                {formatPrice(o.total_amount)}
+                {o.shipping_pending ? <p className="text-xs font-normal text-sale">Set shipping fee</p> : null}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -101,7 +105,9 @@ export function AdminOrderTable({ rows }: { rows: AdminOrderRow[] }) {
               </div>
               <p className="mt-1 text-sm">
                 {o.delivery_name} · {o.city}
+                {o.country !== "PK" ? ` · ${countryName(o.country)}` : ""}
               </p>
+              {o.shipping_pending ? <p className="text-xs text-sale">Set shipping fee</p> : null}
               <div className="mt-2 flex flex-wrap gap-2">
                 <OrderStatusBadge status={o.status} />
                 <PaymentStatusBadge status={o.payment_status} />

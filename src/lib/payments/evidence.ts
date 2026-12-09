@@ -74,4 +74,9 @@ export const EVIDENCE_ERRORS: Record<string, { status: number; message: string }
   invalid_transaction_id: { status: 400, message: "Transaction ID should be 6–40 letters or numbers (no spaces)." },
   invalid_receipt: { status: 400, message: "Upload the receipt as a JPG, PNG or WebP image." },
   note_too_long: { status: 400, message: "Keep the note under 500 characters." },
+  shipping_fee_pending: {
+    status: 409,
+    message: "We are still confirming your shipping fee. Please pay once we send your total and payment link.",
+  },
+  payment_link_missing: { status: 409, message: "Your payment link isn't ready yet. We'll send it to you shortly." },
 };

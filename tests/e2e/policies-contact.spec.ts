@@ -38,7 +38,7 @@ test("shipping policy shows the confirmed times, worldwide shipping and the cust
   await expect(content).toContainText("Worldwide: 12–18 working days");
   await expect(content).toContainText("Rs 250");
   await expect(content).toContainText("We ship worldwide. Shipping rates vary by country and are confirmed before payment.");
-  await expect(content).toContainText("bank transfer or a secure payment link (card payments coming soon)");
+  await expect(content).toContainText("pay by a secure payment link that we send after confirming the shipping fee (card payments coming soon)");
   await expect(content.getByRole("link", { name: "Contact us on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/92\d{10}$/);
   await expect(content.getByTestId("policy-placeholder")).toHaveText(["To be confirmed: who pays customs duties"]);
 });

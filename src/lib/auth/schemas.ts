@@ -112,5 +112,13 @@ export const trackSchema = z.object({
     .trim()
     .toUpperCase()
     .pipe(z.string().regex(/^MF-\d{6}-\d{5,}$/, "Enter the order number exactly as shown, e.g. MF-261127-00031.")),
-  phone: pkPhone(true),
+  // The phone used at checkout: Pakistani mobile, or international with "+".
+  phone: z.string().transform((s, ctx) => {
+    const pk = normalizePkPhone(s);
+    if (pk) return pk;
+    const digits = s.replace(/\D/g, "");
+    if (s.trim().startsWith("+") && /^[1-9]\d{7,14}$/.test(digits)) return `+${digits}`;
+    ctx.addIssue({ code: "custom", message: "Enter the phone number used for the order, e.g. 0300 1234567 or +44 7911 123456." });
+    return z.NEVER;
+  }),
 });
