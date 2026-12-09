@@ -30,9 +30,11 @@
  *     transfer, within 3–5 working days of the store receiving the return.
  *     Cash on Delivery: the customer pays the return delivery fee and is
  *     refunded by JazzCash or Easypaisa.
- * Still to be confirmed (see PENDING_CLIENT_INFO): worldwide countries,
- * shipping rates and customs duties. Until then the shipping policy tells
- * international customers to ask on WhatsApp.
+ *   - Worldwide: ships to every country; rate differs by country and is
+ *     confirmed before payment; international customers pay by bank transfer
+ *     or a payment link (card payments later).
+ * Still to be confirmed (see PENDING_CLIENT_INFO): per-country rates and who
+ * pays customs duties.
  */
 
 export const policies = {
@@ -47,8 +49,7 @@ export const policies = {
 
 /** Information the client has not supplied yet. Shown in docs and tests. */
 export const PENDING_CLIENT_INFO = [
-  "Worldwide shipping: which countries the store ships to",
-  "Worldwide shipping: the charge (flat rate, by country or by weight)",
+  "Worldwide shipping: the shipping rate for each country",
   "Worldwide shipping: who pays customs duties and import taxes",
 ] as const;
 
@@ -108,7 +109,11 @@ Orders under {{free_delivery_min}}: {{delivery_charge}}. Orders of {{free_delive
 
 ## Worldwide shipping
 
-For international orders, shipping rates and customs details are shared on WhatsApp before dispatch — [contact us on WhatsApp]({{whatsapp_url}}).
+We ship worldwide. Shipping rates vary by country and are confirmed before payment. International customers can pay by bank transfer or a secure payment link (card payments coming soon).
+
+- Customs duties and import taxes: [[To be confirmed: who pays customs duties]]
+
+Questions about an international order? [Contact us on WhatsApp]({{whatsapp_url}}).
 
 ## Before dispatch
 

@@ -31,15 +31,16 @@ for (const [title, path] of POLICIES) {
   });
 }
 
-test("shipping policy shows the confirmed times and sends international customers to WhatsApp", async ({ page }) => {
+test("shipping policy shows the confirmed times, worldwide shipping and the customs placeholder", async ({ page }) => {
   await page.goto("/shipping-policy");
   const content = page.getByTestId("policy-content");
   await expect(content).toContainText("Pakistan: 8–12 working days");
   await expect(content).toContainText("Worldwide: 12–18 working days");
   await expect(content).toContainText("Rs 250");
-  await expect(content).toContainText("For international orders, shipping rates and customs details are shared on WhatsApp before dispatch");
-  await expect(content.getByRole("link", { name: "contact us on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/92\d{10}$/);
-  await expect(content.getByTestId("policy-placeholder")).toHaveCount(0);
+  await expect(content).toContainText("We ship worldwide. Shipping rates vary by country and are confirmed before payment.");
+  await expect(content).toContainText("bank transfer or a secure payment link (card payments coming soon)");
+  await expect(content.getByRole("link", { name: "Contact us on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/92\d{10}$/);
+  await expect(content.getByTestId("policy-placeholder")).toHaveText(["To be confirmed: who pays customs duties"]);
 });
 
 test("return and refund policies show the client's confirmed terms", async ({ page }) => {

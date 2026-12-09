@@ -68,9 +68,9 @@ Follow [`DEPLOYMENT.md`](DEPLOYMENT.md). In short:
       Terms) — pages show "Draft wording" until `draft: false` in
       `src/config/policies.ts`.
 - [ ] Worldwide shipping details (list: `PENDING_CLIENT_INFO` in
-      `src/config/policies.ts`): countries, shipping rate and who pays customs
-      duties. Until then the Shipping policy asks international customers to
-      contact the store on WhatsApp. Return and refund terms are confirmed.
+      `src/config/policies.ts`): the rate per country and who pays customs
+      duties. The store ships worldwide; rates are confirmed before payment.
+      Return and refund terms are confirmed.
 - [ ] Domain name and access to its DNS; a Supabase (Pro recommended) and Vercel
       account; an email sending service (SMTP).
 

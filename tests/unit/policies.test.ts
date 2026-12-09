@@ -56,16 +56,19 @@ describe("policy content (client requirements)", () => {
     expect(refund).toContain("Orders from other countries: by bank transfer.");
     expect(refund).toContain("Within 3–5 working days of the return parcel reaching us.");
     expect(refund).toMatch(/Cash on Delivery orders\n\nThe customer pays the delivery fee for sending the item back\. Your refund is made to your JazzCash or Easypaisa account\./);
-    for (const key of ["return", "refund", "shipping"] as const) expect(hasPlaceholders(DEFAULT_POLICY_TEXT[key])).toBe(false);
+    for (const key of ["return", "refund"] as const) expect(hasPlaceholders(DEFAULT_POLICY_TEXT[key])).toBe(false);
   });
 
-  it("sends international customers to WhatsApp for rates and customs", () => {
+  it("states worldwide shipping and payment, keeping customs as a placeholder", () => {
     const text = policyText("shipping", s);
-    expect(text).toContain("For international orders, shipping rates and customs details are shared on WhatsApp before dispatch");
+    expect(text).toContain(
+      "We ship worldwide. Shipping rates vary by country and are confirmed before payment. International customers can pay by bank transfer or a secure payment link (card payments coming soon).",
+    );
+    expect(DEFAULT_POLICY_TEXT.shipping).toContain("[[To be confirmed: who pays customs duties]]");
     const blocks = parsePolicy(text);
     const links = blocks.flatMap((b) => (b.type === "paragraph" ? b.segments : [])).filter((x) => x.href);
-    expect(links).toEqual([{ text: "contact us on WhatsApp", placeholder: false, href: `https://wa.me/${s.whatsapp}` }]);
-    expect(PENDING_CLIENT_INFO).toHaveLength(3);
+    expect(links).toEqual([{ text: "Contact us on WhatsApp", placeholder: false, href: `https://wa.me/${s.whatsapp}` }]);
+    expect(PENDING_CLIENT_INFO).toHaveLength(2);
     expect(PENDING_CLIENT_INFO.every((q) => q.startsWith("Worldwide shipping"))).toBe(true);
   });
 
