@@ -1,11 +1,14 @@
 import { DEFAULT_ANNOUNCEMENT, DEFAULT_POLICY_TEXT, policies, type PolicyKey, type PolicyVariable } from "@/config/policies";
 import { formatPrice } from "@/lib/format";
+import { whatsappLink } from "@/lib/whatsapp";
+import { storeConfig } from "@/config/store";
 import type { StoreSettings } from "@/lib/catalog/mappers";
 
-/** A run of text; `placeholder` marks [[To be confirmed: …]] parts. */
+/** A run of text; `placeholder` marks [[To be confirmed: …]] parts, `href` a link. */
 export interface Segment {
   text: string;
   placeholder: boolean;
+  href?: string;
 }
 
 export type PolicyBlock =
@@ -26,6 +29,7 @@ export function policyVariables(s: StoreSettings): Record<PolicyVariable, string
     delivery_charge: formatPrice(s.deliveryCharge),
     free_delivery_min: formatPrice(s.freeDeliveryMin),
     business_hours: policies.businessHours,
+    whatsapp_url: whatsappLink(s.whatsapp) ?? `https://wa.me/${storeConfig.contact.whatsapp}`,
   };
 }
 
@@ -34,15 +38,42 @@ export function fillVariables(text: string, vars: Record<string, string>): strin
   return text.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (whole, name: string) => (Object.hasOwn(vars, name) ? vars[name] : whole));
 }
 
+const LINK = /\[([^\]\[]{1,200})\]\(([^()\s]{1,500})\)/g;
+
+/** Only web links and links inside the site; anything else stays plain text. */
+export function safeHref(href: string): string | null {
+  if (href.startsWith("/") && !href.startsWith("//")) return href;
+  try {
+    const u = new URL(href);
+    return u.protocol === "https:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function splitLinks(text: string): Segment[] {
+  const out: Segment[] = [];
+  let last = 0;
+  for (const m of text.matchAll(LINK)) {
+    const href = safeHref(m[2]);
+    if (!href) continue;
+    if (m.index > last) out.push({ text: text.slice(last, m.index), placeholder: false });
+    out.push({ text: m[1], placeholder: false, href });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push({ text: text.slice(last), placeholder: false });
+  return out;
+}
+
 export function splitPlaceholders(text: string): Segment[] {
   const out: Segment[] = [];
   let last = 0;
   for (const m of text.matchAll(PLACEHOLDER)) {
-    if (m.index > last) out.push({ text: text.slice(last, m.index), placeholder: false });
+    if (m.index > last) out.push(...splitLinks(text.slice(last, m.index)));
     out.push({ text: m[1].trim(), placeholder: true });
     last = m.index + m[0].length;
   }
-  if (last < text.length) out.push({ text: text.slice(last), placeholder: false });
+  if (last < text.length) out.push(...splitLinks(text.slice(last)));
   return out;
 }
 

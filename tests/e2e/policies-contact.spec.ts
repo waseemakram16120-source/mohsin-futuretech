@@ -31,21 +31,29 @@ for (const [title, path] of POLICIES) {
   });
 }
 
-test("shipping policy shows the confirmed times and the open questions as placeholders", async ({ page }) => {
+test("shipping policy shows the confirmed times and sends international customers to WhatsApp", async ({ page }) => {
   await page.goto("/shipping-policy");
   const content = page.getByTestId("policy-content");
   await expect(content).toContainText("Pakistan: 8–12 working days");
   await expect(content).toContainText("Worldwide: 12–18 working days");
   await expect(content).toContainText("Rs 250");
-  await expect(content.getByTestId("policy-placeholder").filter({ hasText: "list of countries" })).toBeVisible();
+  await expect(content).toContainText("For international orders, shipping rates and customs details are shared on WhatsApp before dispatch");
+  await expect(content.getByRole("link", { name: "contact us on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/92\d{10}$/);
+  await expect(content.getByTestId("policy-placeholder")).toHaveCount(0);
 });
 
-test("return and refund policies say the customer pays return shipping", async ({ page }) => {
+test("return and refund policies show the client's confirmed terms", async ({ page }) => {
   await page.goto("/return-policy");
-  await expect(page.getByTestId("policy-content")).toContainText("The customer pays the shipping cost of sending a return back to us.");
-  await expect(page.getByTestId("policy-placeholder").first()).toBeVisible();
+  const ret = page.getByTestId("policy-content");
+  await expect(ret).toContainText("You can request a return within 15 days of delivery.");
+  await expect(ret).toContainText("the customer pays the shipping cost of sending the item back to us.");
+  await expect(ret).toContainText("you pay half (50%) of the delivery fee");
+  await expect(page.getByTestId("policy-placeholder")).toHaveCount(0);
   await page.goto("/refund-policy");
-  await expect(page.getByTestId("policy-content")).toContainText("Return shipping is paid by the customer");
+  const refund = page.getByTestId("policy-content");
+  await expect(refund).toContainText("Return shipping is paid by the customer");
+  await expect(refund).toContainText("Within 3–5 working days of the return parcel reaching us.");
+  await expect(page.getByTestId("policy-placeholder")).toHaveCount(0);
 });
 
 test("the old Shipping & returns address redirects to the shipping policy", async ({ page }) => {

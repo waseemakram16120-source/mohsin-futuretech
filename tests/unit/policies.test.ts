@@ -41,19 +41,45 @@ describe("policy content (client requirements)", () => {
   });
 
   it("says the customer pays return shipping, in the return and refund policies", () => {
-    expect(policyText("return", s)).toMatch(/customer pays the shipping cost of sending a return/i);
+    expect(policyText("return", s)).toMatch(/customer pays the shipping cost of sending the item back/i);
     expect(policyText("refund", s)).toMatch(/Return shipping is paid by the customer/);
   });
 
-  it("keeps unconfirmed details as visible placeholders, not invented values", () => {
-    expect(hasPlaceholders(DEFAULT_POLICY_TEXT.return)).toBe(true); // return window, excluded items
-    expect(hasPlaceholders(DEFAULT_POLICY_TEXT.refund)).toBe(true); // method, timeline
-    expect(DEFAULT_POLICY_TEXT.shipping).toContain("[[To be confirmed: list of countries]]");
-    expect(DEFAULT_POLICY_TEXT.shipping).toContain("[[To be confirmed: worldwide shipping rate]]");
-    // No made-up day counts for returns / refunds.
-    expect(DEFAULT_POLICY_TEXT.return).not.toMatch(/within \d+ days/);
-    expect(DEFAULT_POLICY_TEXT.refund).not.toMatch(/\d+\s*[–-]\s*\d+ working days/);
-    expect(PENDING_CLIENT_INFO.length).toBeGreaterThanOrEqual(5);
+  it("states the client's confirmed return and refund terms, with no placeholders left", () => {
+    const ret = policyText("return", s);
+    expect(ret).toContain("within 15 days of delivery");
+    expect(ret).toContain("Used items cannot be returned.");
+    expect(ret).toContain("unused and in their original condition");
+    expect(ret).toMatch(/damaged.*exchange.*refund.*half \(50%\) of the delivery fee/s);
+    const refund = policyText("refund", s);
+    expect(refund).toContain("Orders in Pakistan: to your JazzCash or Easypaisa account.");
+    expect(refund).toContain("Orders from other countries: by bank transfer.");
+    expect(refund).toContain("Within 3–5 working days of the return parcel reaching us.");
+    expect(refund).toMatch(/Cash on Delivery orders\n\nThe customer pays the delivery fee for sending the item back\. Your refund is made to your JazzCash or Easypaisa account\./);
+    for (const key of ["return", "refund", "shipping"] as const) expect(hasPlaceholders(DEFAULT_POLICY_TEXT[key])).toBe(false);
+  });
+
+  it("sends international customers to WhatsApp for rates and customs", () => {
+    const text = policyText("shipping", s);
+    expect(text).toContain("For international orders, shipping rates and customs details are shared on WhatsApp before dispatch");
+    const blocks = parsePolicy(text);
+    const links = blocks.flatMap((b) => (b.type === "paragraph" ? b.segments : [])).filter((x) => x.href);
+    expect(links).toEqual([{ text: "contact us on WhatsApp", placeholder: false, href: `https://wa.me/${s.whatsapp}` }]);
+    expect(PENDING_CLIENT_INFO).toHaveLength(3);
+    expect(PENDING_CLIENT_INFO.every((q) => q.startsWith("Worldwide shipping"))).toBe(true);
+  });
+
+  it("links only to https or site pages; other links stay plain text", () => {
+    expect(splitPlaceholders("See [terms](/terms) or [site](https://a.pk/x).")).toEqual([
+      { text: "See ", placeholder: false },
+      { text: "terms", placeholder: false, href: "/terms" },
+      { text: " or ", placeholder: false },
+      { text: "site", placeholder: false, href: "https://a.pk/x" },
+      { text: ".", placeholder: false },
+    ]);
+    for (const bad of ["javascript:alert(1)", "http://a.pk", "//evil.com", "data:text/html,x"]) {
+      expect(splitPlaceholders(`[x](${bad})`).some((seg) => seg.href)).toBe(false);
+    }
   });
 
   it("uses the admin's text when set, with variables filled", () => {

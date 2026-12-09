@@ -12,6 +12,7 @@
  *   "- item"            a bullet point
  *   blank line          a new paragraph
  *   {{name}}            replaced with a value (see POLICY_VARIABLES below)
+ *   [text](link)        a link; the link must start with https:// or /
  *   [[To be confirmed: …]]
  *                       a PLACEHOLDER for information the client has not given
  *                       yet. It is shown highlighted on the page so it is never
@@ -20,10 +21,18 @@
  *
  * Confirmed by the client (December 2026):
  *   - Delivery: Pakistan 8–12 working days, worldwide 12–18 working days.
- *   - Return shipping is paid by the customer.
- * Still to be confirmed (see PENDING_CLIENT_INFO): return window, items that
- * cannot be returned, refund method and timeline, worldwide countries and
- * worldwide shipping rates.
+ *   - Returns: within 15 days of delivery; used items cannot be returned;
+ *     items must be unused and in original condition; the customer pays
+ *     return shipping. Damaged or wrong items: sent back unused, the store
+ *     exchanges or refunds, and the customer pays half (50%) of the delivery
+ *     fee.
+ *   - Refunds: Pakistan by JazzCash or Easypaisa, other countries by bank
+ *     transfer, within 3–5 working days of the store receiving the return.
+ *     Cash on Delivery: the customer pays the return delivery fee and is
+ *     refunded by JazzCash or Easypaisa.
+ * Still to be confirmed (see PENDING_CLIENT_INFO): worldwide countries,
+ * shipping rates and customs duties. Until then the shipping policy tells
+ * international customers to ask on WhatsApp.
  */
 
 export const policies = {
@@ -38,15 +47,9 @@ export const policies = {
 
 /** Information the client has not supplied yet. Shown in docs and tests. */
 export const PENDING_CLIENT_INFO = [
-  "Return window: within how many days of delivery a return can be requested",
-  "Items that cannot be returned (e.g. sale items, accessories, worn or washed items)",
-  "Refund method (EasyPaisa / JazzCash wallet, bank transfer, store credit) and how many days a refund takes",
   "Worldwide shipping: which countries the store ships to",
   "Worldwide shipping: the charge (flat rate, by country or by weight)",
   "Worldwide shipping: who pays customs duties and import taxes",
-  "Condition a returned item must be in (e.g. unworn, original tags)",
-  "What the store does for damaged or wrong items (replace, refund, who pays shipping)",
-  "How Cash on Delivery orders are refunded",
 ] as const;
 
 export type PolicyKey = "privacy" | "terms" | "shipping" | "refund" | "return";
@@ -86,6 +89,7 @@ export const POLICY_VARIABLES = [
   "delivery_charge",
   "free_delivery_min",
   "business_hours",
+  "whatsapp_url",
 ] as const;
 export type PolicyVariable = (typeof POLICY_VARIABLES)[number];
 
@@ -104,10 +108,7 @@ Orders under {{free_delivery_min}}: {{delivery_charge}}. Orders of {{free_delive
 
 ## Worldwide shipping
 
-- Countries we ship to: [[To be confirmed: list of countries]]
-- Shipping charge: [[To be confirmed: worldwide shipping rate]]
-
-- Customs duties and import taxes: [[To be confirmed: who pays customs duties]]
+For international orders, shipping rates and customs details are shared on WhatsApp before dispatch — [contact us on WhatsApp]({{whatsapp_url}}).
 
 ## Before dispatch
 
@@ -120,21 +121,20 @@ You can follow your order at any time on the Track your order page or in My orde
 
   return: `## Return window
 
-You can request a return within [[To be confirmed: number of days]] days of delivery.
-
-## Items that cannot be returned
-
-[[To be confirmed: items that cannot be returned]]
+You can request a return within 15 days of delivery.
 
 ## Condition of returned items
 
-[[To be confirmed: condition items must be in, e.g. unworn with original tags]]
+- Items must be unused and in their original condition.
+- Used items cannot be returned.
 
 ## Return shipping
 
-The customer pays the shipping cost of sending a return back to us.
+For a normal return, the customer pays the shipping cost of sending the item back to us.
 
-If an item arrives damaged or is not what you ordered: [[To be confirmed: what the store does for damaged or wrong items]]
+## Damaged or wrong items
+
+If your item arrives damaged, or is not what you ordered, send it back to us without using it. We will either exchange it and send you the right item, or refund you. In this case, you pay half (50%) of the delivery fee.
 
 ## How to start a return
 
@@ -150,11 +150,12 @@ A refund is made after we receive the returned item and check its condition, or 
 
 ## How you are refunded
 
-[[To be confirmed: refund method — wallet, bank transfer or store credit]]
+- Orders in Pakistan: to your JazzCash or Easypaisa account.
+- Orders from other countries: by bank transfer.
 
 ## How long it takes
 
-[[To be confirmed: number of days for a refund]]
+Within 3–5 working days of the return parcel reaching us.
 
 ## What is refunded
 
@@ -162,7 +163,7 @@ The price of the returned items. Return shipping is paid by the customer and is 
 
 ## Cash on Delivery orders
 
-[[To be confirmed: how Cash on Delivery orders are refunded]]`,
+The customer pays the delivery fee for sending the item back. Your refund is made to your JazzCash or Easypaisa account.`,
 
   privacy: `## What we collect
 

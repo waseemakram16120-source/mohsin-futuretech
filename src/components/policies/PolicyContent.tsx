@@ -16,6 +16,16 @@ function Segments({ segments }: { segments: Segment[] }) {
           >
             {s.text}
           </mark>
+        ) : s.href ? (
+          s.href.startsWith("/") ? (
+            <Link key={i} href={s.href} className="font-medium text-ink underline underline-offset-4">
+              {s.text}
+            </Link>
+          ) : (
+            <a key={i} href={s.href} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">
+              {s.text}
+            </a>
+          )
         ) : (
           <Fragment key={i}>{s.text}</Fragment>
         ),
