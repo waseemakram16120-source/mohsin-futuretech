@@ -10,20 +10,22 @@ import { ProductImage } from "@/components/product/ProductImage";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState, ErrorState } from "@/components/ui/States";
-import { PAYMENT_METHOD_LABELS, isGatewayMethod, type GatewayMethod, type PaymentMethod } from "@/config/store";
+import { INTERNATIONAL_PAYMENT_METHODS, PAYMENT_METHOD_LABELS, isGatewayMethod, type CheckoutMethod, type GatewayMethod, type PaymentMethod } from "@/config/store";
 import { startPayment } from "@/components/payments/perform-action";
-import { CITY_SUGGESTIONS, PROVINCES, customerSchema, fieldErrors, placeOrderSchema } from "@/lib/checkout/schema";
+import { COUNTRIES, HOME_COUNTRY, countryName } from "@/lib/checkout/countries";
+import { CITY_SUGGESTIONS, PROVINCES, checkPhone, checkPostalCode, customerSchema, fieldErrors, placeOrderSchema } from "@/lib/checkout/schema";
 import { cn } from "@/lib/cn";
 import { formatPrice } from "@/lib/format";
 import { clearCart } from "@/lib/stores/cart";
 import { setCouponCode } from "@/lib/stores/coupon";
 
-type Field = "name" | "phone" | "email" | "address" | "city" | "province" | "postalCode" | "notes";
+type Field = "country" | "name" | "phone" | "email" | "address" | "city" | "province" | "postalCode" | "notes";
 type Values = Record<Field, string>;
 
-const EMPTY: Values = { name: "", phone: "", email: "", address: "", city: "", province: "", postalCode: "", notes: "" };
+const EMPTY: Values = { country: HOME_COUNTRY, name: "", phone: "", email: "", address: "", city: "", province: "", postalCode: "", notes: "" };
 
 const FIELD_LABELS: Record<Field | "paymentMethod", string> = {
+  country: "Country",
   name: "Full name",
   phone: "Mobile number",
   email: "Email",
@@ -35,7 +37,8 @@ const FIELD_LABELS: Record<Field | "paymentMethod", string> = {
   paymentMethod: "Payment method",
 };
 
-const METHOD_HELP: Record<PaymentMethod, string> = {
+const METHOD_HELP: Record<CheckoutMethod, string> = {
+  payment_link: "We confirm your shipping fee, then send you a secure link to pay the total.",
   cod: "Pay in cash when your parcel arrives.",
   jazzcash: "Pay now on JazzCash's secure page with your JazzCash account.",
   easypaisa: "Pay now on Easypaisa's secure page with your Easypaisa account.",
@@ -114,6 +117,8 @@ function valuesFromAccount(account: CheckoutAccount | null, address: SavedAddres
   if (!account) return EMPTY;
   return {
     ...EMPTY,
+    // Saved addresses are in Pakistan.
+    country: HOME_COUNTRY,
     name: address?.fullName ?? account.name,
     phone: address?.phone ?? account.phone,
     email: account.email,
@@ -138,7 +143,7 @@ export function CheckoutForm({
   const defaultAddress = account?.addresses.find((a) => a.isDefault) ?? account?.addresses[0];
   const [values, setValues] = useState<Values>(() => valuesFromAccount(account, defaultAddress));
   const [addressId, setAddressId] = useState<string>(defaultAddress?.id ?? "");
-  const [method, setMethod] = useState<PaymentMethod | "">("");
+  const [method, setMethod] = useState<CheckoutMethod | "">("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -147,8 +152,10 @@ export function CheckoutForm({
   const id = (f: string) => `${uid}-${f}`;
 
   const quote = state.quote;
-  const isManual = (m: PaymentMethod | ""): m is GatewayMethod => m !== "" && isGatewayMethod(m) && manualMethods.includes(m);
-  const isOnline = (m: PaymentMethod | ""): m is GatewayMethod => m !== "" && isGatewayMethod(m) && !manualMethods.includes(m);
+  const isManual = (m: CheckoutMethod | ""): m is GatewayMethod => m !== "" && isGatewayMethod(m) && manualMethods.includes(m);
+  const isOnline = (m: CheckoutMethod | ""): m is GatewayMethod => m !== "" && isGatewayMethod(m) && !manualMethods.includes(m);
+  const intl = values.country !== HOME_COUNTRY;
+  const offered: readonly CheckoutMethod[] = intl ? INTERNATIONAL_PAYMENT_METHODS : methods;
   if (!hydrated || (!quote && state.status === "loading")) return <CartSkeleton />;
   if (lines.length === 0) {
     return (
@@ -176,9 +183,39 @@ export function CheckoutForm({
   };
 
   const validateField = (field: Field) => {
-    const r = customerSchema.shape[field].safeParse(values[field]);
-    setErrors((e) => ({ ...e, [field]: r.success ? "" : r.error.issues[0].message }));
+    let message = "";
+    if (field === "phone") {
+      const r = checkPhone(values.phone, values.country);
+      message = "error" in r ? r.error : "";
+    } else if (field === "postalCode") {
+      message = checkPostalCode(values.postalCode.trim(), values.country) ?? "";
+    } else {
+      const r = customerSchema.shape[field].safeParse(values[field]);
+      message = r.success ? "" : r.error.issues[0].message;
+    }
+    setErrors((e) => ({ ...e, [field]: message }));
   };
+
+  const setCountry = (country: string) => {
+    const wasIntl = values.country !== HOME_COUNTRY;
+    const nowIntl = country !== HOME_COUNTRY;
+    setValues((v) => ({ ...v, country, province: wasIntl === nowIntl ? v.province : "" }));
+    if (wasIntl !== nowIntl) {
+      setMethod(nowIntl ? "payment_link" : "");
+      setAddressId("");
+    }
+    setErrors((e) => ({ ...e, country: "", phone: "", postalCode: "", province: "", paymentMethod: "" }));
+  };
+
+  // Abroad the shipping fee is confirmed later, so the total is before shipping.
+  const totals = intl ? { ...quote.totals, delivery: 0, total: quote.totals.subtotal - quote.totals.discount } : quote.totals;
+  const placeLabel = submitting
+    ? "Placing your order…"
+    : intl
+      ? `Place order · ${formatPrice(totals.total)} + shipping`
+      : isOnline(method)
+        ? `Place order & pay · ${formatPrice(totals.total)}`
+        : `Place order · ${formatPrice(totals.total)}`;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -345,13 +382,49 @@ export function CheckoutForm({
         ) : null}
 
         <fieldset>
+          <legend className="font-display text-2xl">Delivering to</legend>
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
+            <FieldShell
+              id={id("country")}
+              label={FIELD_LABELS.country}
+              error={errors.country}
+              hint={intl ? "We ship worldwide. Your shipping fee is confirmed before you pay." : undefined}
+            >
+              <div className="relative">
+                <select
+                  id={id("country")}
+                  name="country"
+                  value={values.country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  autoComplete="country"
+                  aria-describedby={intl ? `${id("country")}-hint` : undefined}
+                  className={cn(inputCls(Boolean(errors.country)), "appearance-none pr-10")}
+                >
+                  {COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <Icon name="chevronDown" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
+              </div>
+            </FieldShell>
+          </div>
+        </fieldset>
+
+        <fieldset>
           <legend className="font-display text-2xl">Contact</legend>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <FieldShell id={id("name")} label={FIELD_LABELS.name} error={errors.name} className="sm:col-span-2">
               {text("name", { autoComplete: "name", placeholder: "e.g. Ali Khan" })}
             </FieldShell>
-            <FieldShell id={id("phone")} label={FIELD_LABELS.phone} error={errors.phone} hint="We'll call or WhatsApp this number about your delivery.">
-              {text("phone", { autoComplete: "tel", inputMode: "tel", type: "tel", placeholder: "0300 1234567" })}
+            <FieldShell
+              id={id("phone")}
+              label={FIELD_LABELS.phone}
+              error={errors.phone}
+              hint={intl ? "With your country code. We'll WhatsApp your shipping fee and payment link to this number." : "We'll call or WhatsApp this number about your delivery."}
+            >
+              {text("phone", { autoComplete: "tel", inputMode: "tel", type: "tel", placeholder: intl ? "+44 7911 123456" : "0300 1234567" })}
             </FieldShell>
             <FieldShell id={id("email")} label={FIELD_LABELS.email} error={errors.email} optional>
               {text("email", { autoComplete: "email", inputMode: "email", type: "email", placeholder: "you@example.com" })}
@@ -378,14 +451,21 @@ export function CheckoutForm({
               />
             </FieldShell>
             <FieldShell id={id("city")} label={FIELD_LABELS.city} error={errors.city}>
-              {text("city", { autoComplete: "address-level2", list: `${uid}-cities`, placeholder: "e.g. Karachi" })}
-              <datalist id={`${uid}-cities`}>
-                {CITY_SUGGESTIONS.map((c) => (
-                  <option key={c} value={c} />
-                ))}
-              </datalist>
+              {intl
+                ? text("city", { autoComplete: "address-level2", placeholder: "City or town" })
+                : text("city", { autoComplete: "address-level2", list: `${uid}-cities`, placeholder: "e.g. Karachi" })}
+              {intl ? null : (
+                <datalist id={`${uid}-cities`}>
+                  {CITY_SUGGESTIONS.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
+                </datalist>
+              )}
             </FieldShell>
-            <FieldShell id={id("province")} label={FIELD_LABELS.province} error={errors.province} optional>
+            <FieldShell id={id("province")} label={intl ? "State / region" : FIELD_LABELS.province} error={errors.province} optional>
+              {intl ? (
+                text("province", { autoComplete: "address-level1" })
+              ) : (
               <div className="relative">
                 <select
                   id={id("province")}
@@ -404,9 +484,12 @@ export function CheckoutForm({
                 </select>
                 <Icon name="chevronDown" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
               </div>
+              )}
             </FieldShell>
             <FieldShell id={id("postalCode")} label={FIELD_LABELS.postalCode} error={errors.postalCode} optional>
-              {text("postalCode", { autoComplete: "postal-code", inputMode: "numeric", placeholder: "75300" })}
+              {intl
+                ? text("postalCode", { autoComplete: "postal-code", inputMode: "text" })
+                : text("postalCode", { autoComplete: "postal-code", inputMode: "numeric", placeholder: "75300" })}
             </FieldShell>
             <FieldShell id={id("notes")} label={FIELD_LABELS.notes} error={errors.notes} optional className="sm:col-span-2">
               <textarea
@@ -426,7 +509,7 @@ export function CheckoutForm({
         <fieldset aria-describedby={errors.paymentMethod ? `${id("paymentMethod")}-error` : undefined}>
           <legend className="font-display text-2xl">Payment</legend>
           <div className="mt-5 grid gap-3 sm:grid-cols-2" id={id("paymentMethod")} tabIndex={-1}>
-            {methods.map((m) => (
+            {offered.map((m) => (
               <label
                 key={m}
                 className={cn(
@@ -459,6 +542,13 @@ export function CheckoutForm({
               <Icon name="alert" className="size-3.5" /> {errors.paymentMethod}
             </p>
           ) : null}
+          {intl ? (
+            <p className="mt-4 rounded-card bg-accent-soft p-4 text-sm text-accent-strong" data-testid="international-note">
+              Shipping to {countryName(values.country)} is priced per country. After you place the order we&rsquo;ll confirm your
+              shipping fee and send the total with a secure payment link on WhatsApp; you&rsquo;ll also see them on your order page.
+              Prices are in Pakistani Rupees (PKR). After paying, upload your payment reference and receipt there.
+            </p>
+          ) : null}
           {isManual(method) ? (
             <p className="mt-4 rounded-card bg-accent-soft p-4 text-sm text-accent-strong" data-testid="manual-payment-note">
               After you place the order we&rsquo;ll show our {PAYMENT_METHOD_LABELS[method]} account details. Send exactly{" "}
@@ -477,7 +567,7 @@ export function CheckoutForm({
 
         <div className="hidden lg:block">
           <Button type="submit" size="lg" className="w-full" disabled={submitting || quote.hasIssues}>
-            {submitting ? "Placing your order…" : isOnline(method) ? `Place order & pay · ${formatPrice(quote.totals.total)}` : `Place order · ${formatPrice(quote.totals.total)}`}
+            {placeLabel}
           </Button>
         </div>
       </div>
@@ -514,7 +604,7 @@ export function CheckoutForm({
             ))}
           </ul>
           <div className="mt-4">
-            <TotalsTable totals={quote.totals} couponCode={quote.coupon?.valid ? quote.coupon.code : null} />
+            <TotalsTable totals={totals} couponCode={quote.coupon?.valid ? quote.coupon.code : null} deliveryPending={intl} />
           </div>
           {quote.coupon && !quote.coupon.valid ? (
             <p className="mt-3 text-xs text-sale">Coupon {quote.coupon.code}: {quote.coupon.message}</p>
@@ -522,7 +612,7 @@ export function CheckoutForm({
         </div>
         <div className="mt-5 lg:hidden">
           <Button type="submit" size="lg" className="w-full" disabled={submitting || quote.hasIssues}>
-            {submitting ? "Placing your order…" : isOnline(method) ? `Place order & pay · ${formatPrice(quote.totals.total)}` : `Place order · ${formatPrice(quote.totals.total)}`}
+            {placeLabel}
           </Button>
         </div>
         <p className="mt-4 flex items-center justify-center gap-2 text-xs text-muted">

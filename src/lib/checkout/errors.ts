@@ -31,7 +31,11 @@ export function orderErrorMessage(code: string): string {
     case "cart_empty":
       return "Your bag is empty.";
     case "invalid_phone":
-      return "Enter a valid Pakistani mobile number, e.g. 0300 1234567.";
+      return "Please check your phone number.";
+    case "invalid_country":
+      return "Please choose your country.";
+    case "payment_method_not_offered":
+      return "This payment method is not available for your country. Please choose another.";
     case "invalid_customer":
       return "Please check your name and delivery address.";
     default:
@@ -44,4 +48,5 @@ export const KNOWN_ORDER_ERRORS = new Set([
   "cart_empty", "too_many_items", "invalid_item", "invalid_phone", "invalid_customer",
   "invalid_quantity", "variant_unavailable", "out_of_stock", "coupon_invalid",
   "coupon_not_started", "coupon_expired", "coupon_used_up", "coupon_min_order",
+  "invalid_country", "payment_method_not_offered",
 ]);

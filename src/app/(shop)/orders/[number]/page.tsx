@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { getStoreSettings } from "@/lib/catalog/queries";
-import { formatPkPhone } from "@/lib/checkout/phone";
+import { countryName, formatAnyPhone, isInternational } from "@/lib/checkout/countries";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/domain";
 import { formatPrice } from "@/lib/format";
 import { getOrderPlacedHere } from "@/lib/orders/queries";
@@ -59,13 +59,15 @@ export default async function OrderPage({ params, searchParams }: Props) {
     );
   }
 
+  const linkOrder = order.payment_method === "payment_link";
+  const intl = isInternational(order.country);
   const wallet = isGatewayMethod(order.payment_method) ? order.payment_method : null;
   // Manual wallets (proposal §4), or evidence already under review.
   const manual = wallet !== null && (walletMode(wallet) === "manual" || order.payment_status === "pending_verification");
   const gateway = wallet !== null && !manual ? wallet : null;
   const state = gateway ? await paymentState(order.order_number) : null;
   const provider = gateway ? providerFor(gateway) : null;
-  const evidence = manual ? await evidenceState(order.id) : null;
+  const evidence = manual || linkOrder ? await evidenceState(order.id) : null;
   const liveSettings = manual ? await getStoreSettings({ live: true }) : null;
   const walletAccount = wallet && liveSettings ? liveSettings.wallets[wallet] : null;
   const totals = {
@@ -111,15 +113,21 @@ export default async function OrderPage({ params, searchParams }: Props) {
             <h2 id="next-steps" className="font-display text-2xl">
               What happens next
             </h2>
-            {manual && wallet ? (
+            {linkOrder || (manual && wallet) ? (
               <ManualPaymentPanel
                 orderNumber={order.order_number}
-                method={wallet}
                 amount={order.total_amount}
-                account={
-                  walletAccount && isWalletAccountConfigured(walletAccount)
-                    ? { accountName: walletAccount.accountName!, accountNumber: walletAccount.accountNumber! }
-                    : null
+                source={
+                  wallet
+                    ? {
+                        kind: "wallet",
+                        method: wallet,
+                        account:
+                          walletAccount && isWalletAccountConfigured(walletAccount)
+                            ? { accountName: walletAccount.accountName!, accountNumber: walletAccount.accountNumber! }
+                            : null,
+                      }
+                    : { kind: "link", link: order.payment_link, shippingPending: order.shipping_pending }
                 }
                 initial={{
                   paymentStatus: order.payment_status,
@@ -153,7 +161,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
               </>
             ) : (
               <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
-                <li>Our team reviews and confirms your order (we may call {formatPkPhone(order.delivery_phone)}).</li>
+                <li>Our team reviews and confirms your order (we may call {formatAnyPhone(order.delivery_phone)}).</li>
                 <li>Your parcel is packed and dispatched.</li>
                 <li>
                   Pay <strong>{formatPrice(order.total_amount)}</strong> in cash when it arrives.
@@ -207,7 +215,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
               Payment summary
             </h2>
             <div className="mt-4">
-              <TotalsTable totals={totals} couponCode={order.coupon_code} />
+              <TotalsTable totals={totals} couponCode={order.coupon_code} deliveryPending={order.shipping_pending} />
             </div>
             <p className="mt-4 text-sm text-ink-soft">Payment method: {PAYMENT_METHOD_LABELS[order.payment_method]}</p>
           </section>
@@ -221,8 +229,14 @@ export default async function OrderPage({ params, searchParams }: Props) {
               {order.delivery_address}
               <br />
               {[order.city, order.province, order.postal_code].filter(Boolean).join(", ")}
+              {intl ? (
+                <>
+                  <br />
+                  {countryName(order.country)}
+                </>
+              ) : null}
               <br />
-              {formatPkPhone(order.delivery_phone)}
+              {formatAnyPhone(order.delivery_phone)}
             </address>
           </section>
           <ButtonLink href="/shop" variant="secondary" className="w-full">

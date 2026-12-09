@@ -265,3 +265,27 @@ test("settings: validated, saved and shown in the shop", async ({ page }) => {
     await sql("update store_settings set store_address = $1, whatsapp_number = '923000000000', delivery_charge = 250 where id = 1", [before.store_address]);
   }
 });
+
+test("settings: announcement line and policy text are editable and shown in the shop", async ({ page }) => {
+  await signInAdmin(page, "/admin/settings");
+  const form = page.getByRole("form", { name: "Store settings" });
+  const note = `Eid sale ${tag()} · Worldwide shipping`;
+  try {
+    await form.getByLabel("Text at the top of every page").fill(note);
+    const returns = form.getByLabel(/^Return policy/);
+    await expect(returns).toHaveValue("");
+    await form.getByRole("button", { name: "Start from default text" }).nth(1).click();
+    await expect(returns).toHaveValue(/## Return shipping/);
+    await returns.fill("## Returns\n\nReturns accepted within 14 days.\n\n- Return shipping is paid by the customer.");
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByTestId("settings-message")).toHaveText("Settings saved. The shop shows the new details now.");
+
+    await page.goto("/return-policy");
+    await expect(page.getByTestId("announcement")).toHaveText(note);
+    await expect(page.getByRole("heading", { name: "Returns", level: 2 })).toBeVisible();
+    await expect(page.getByTestId("policy-content")).toContainText("Returns accepted within 14 days.");
+    await expect(page.getByTestId("policy-placeholder")).toHaveCount(0);
+  } finally {
+    await sql("update store_settings set announcement_text = null, policy_return = null where id = 1");
+  }
+});

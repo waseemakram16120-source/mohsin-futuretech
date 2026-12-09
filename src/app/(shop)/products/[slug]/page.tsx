@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { policies, policyPage } from "@/config/policies";
 import { GATEWAY_METHODS, PAYMENT_METHOD_LABELS, storeConfig } from "@/config/store";
 import { sizeChartFor } from "@/config/size-guide";
 import { ProductRail } from "@/components/home/sections";
 import { Breadcrumbs } from "@/components/listing/ListingPage";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
+import { ProductReviews } from "@/components/reviews/ProductReviews";
+import { Stars } from "@/components/reviews/Stars";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import type { RawSearchParams } from "@/lib/catalog/filters";
 import { getProductBySlug, getRelatedProducts, getStoreSettings } from "@/lib/catalog/queries";
 import { discountPercent, formatPrice } from "@/lib/format";
+import { getProductReviews } from "@/lib/reviews/queries";
 import { whatsappLink } from "@/lib/whatsapp";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<RawSearchParams> };
@@ -40,7 +45,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const [product, settings, query] = await Promise.all([getProductBySlug(slug), getStoreSettings(), searchParams]);
   if (!product) notFound();
-  const related = await getRelatedProducts(product);
+  const [related, { summary }] = await Promise.all([getRelatedProducts(product), getProductReviews(product.id)]);
 
   const minPrice = Math.min(...product.variants.map((v) => v.price), product.basePrice);
   const inStock = product.variants.some((v) => v.stock > 0);
@@ -67,6 +72,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
           image: product.images.map((i) => i.url),
           category: product.category?.name,
           brand: { "@type": "Brand", name: storeConfig.name },
+          ...(summary.count > 0 && summary.average !== null
+            ? { aggregateRating: { "@type": "AggregateRating", ratingValue: summary.average, reviewCount: summary.count, bestRating: 5, worstRating: 1 } }
+            : {}),
           offers: {
             "@type": "AggregateOffer",
             priceCurrency: storeConfig.currency,
@@ -92,6 +100,14 @@ export default async function ProductPage({ params, searchParams }: Props) {
             {discount > 0 ? <Badge tone="sale">Save {discount}%</Badge> : null}
           </div>
           <h1 className="mt-3 font-display text-3xl leading-tight font-medium tracking-tight sm:text-4xl">{product.name}</h1>
+          {summary.count > 0 && summary.average !== null ? (
+            <a href="#reviews" className="mt-2 inline-flex items-center gap-2 text-sm text-ink-soft hover:text-ink">
+              <Stars rating={summary.average} label={`Rated ${summary.average.toFixed(1)} out of 5`} />
+              <span>
+                {summary.average.toFixed(1)} · {summary.count} review{summary.count === 1 ? "" : "s"}
+              </span>
+            </a>
+          ) : null}
 
           <div className="mt-5">
             <ProductPurchase
@@ -106,8 +122,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
             <li className="flex gap-3">
               <Icon name="truck" className="size-5 shrink-0 text-accent" />
               <span>
-                Delivery in {storeConfig.delivery.estimate} across Pakistan. <strong className="font-semibold">Free</strong> on orders of{" "}
-                {formatPrice(settings.freeDeliveryMin)} or more, otherwise {formatPrice(settings.deliveryCharge)}.
+                Pakistan: {policies.shippingTimes.pakistan}. <strong className="font-semibold">Free</strong> on orders of{" "}
+                {formatPrice(settings.freeDeliveryMin)} or more, otherwise {formatPrice(settings.deliveryCharge)}. Worldwide:{" "}
+                {policies.shippingTimes.worldwide}.
               </span>
             </li>
             <li className="flex gap-3">
@@ -150,9 +167,33 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 </ul>
               </details>
             ) : null}
+            <details className="group py-4" data-testid="shipping-returns">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold">
+                Shipping &amp; returns
+                <Icon name="chevronDown" className="size-4 transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="mt-3 space-y-3 text-sm leading-relaxed text-ink-soft">
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                  <dt className="font-medium text-ink">Pakistan</dt>
+                  <dd>{policies.shippingTimes.pakistan}</dd>
+                  <dt className="font-medium text-ink">Worldwide</dt>
+                  <dd>{policies.shippingTimes.worldwide}</dd>
+                </dl>
+                <p>Return shipping is paid by the customer.</p>
+                <p className="flex flex-wrap gap-x-4 gap-y-1">
+                  {(["shipping", "return", "refund"] as const).map((k) => (
+                    <Link key={k} href={policyPage(k).path} className="font-medium text-ink underline underline-offset-4">
+                      {policyPage(k).title}
+                    </Link>
+                  ))}
+                </p>
+              </div>
+            </details>
           </div>
         </div>
       </div>
+
+      <ProductReviews productId={product.id} slug={product.slug} />
 
       <ProductRail
         id="related-title"

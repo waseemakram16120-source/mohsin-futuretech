@@ -34,8 +34,18 @@ export interface PaymentsConfig {
    * once a merchant gateway is approved and its adapter is complete.
    */
   gatewayMethods: Array<"jazzcash" | "easypaisa">;
+  /**
+   * Card payments (Visa / Mastercard). `live` is true only in production with
+   * PAYMENTS_LIVE_ENABLED=true AND PAYMENTS_CARD_GATEWAY_LIVE=true. Card marks
+   * are shown only when this is true AND a card provider is registered
+   * (none yet — see docs/PAYMENTS.md).
+   */
+  cards: { brands: CardBrand[]; live: boolean };
   errors: string[];
 }
+
+export const CARD_BRANDS = ["visa", "mastercard"] as const;
+export type CardBrand = (typeof CARD_BRANDS)[number];
 
 /**
  * Credential variable names reserved for each provider. They are NOT a claim
@@ -99,6 +109,18 @@ export function parsePaymentsConfig(env: Record<string, string | undefined>): Pa
     }
   }
 
+  const cardBrands: CardBrand[] = [];
+  for (const raw of (env.PAYMENTS_CARD_BRANDS ?? "").split(",")) {
+    const b = raw.trim().toLowerCase();
+    if (!b) continue;
+    if ((CARD_BRANDS as readonly string[]).includes(b)) {
+      if (!cardBrands.includes(b as CardBrand)) cardBrands.push(b as CardBrand);
+    } else {
+      errors.push(`PAYMENTS_CARD_BRANDS: unknown brand "${b}" ignored.`);
+    }
+  }
+  const cardsLive = liveEnabled && baseOk && env.PAYMENTS_CARD_GATEWAY_LIVE === "true" && cardBrands.length > 0;
+
   return {
     env: payEnv,
     liveEnabled: liveEnabled && baseOk,
@@ -107,6 +129,7 @@ export function parsePaymentsConfig(env: Record<string, string | undefined>): Pa
     jazzcash: credentials(env, PROVIDER_ENV_VARS.jazzcash),
     easypaisa: credentials(env, PROVIDER_ENV_VARS.easypaisa),
     gatewayMethods,
+    cards: { brands: cardBrands, live: cardsLive },
     errors,
   };
 }

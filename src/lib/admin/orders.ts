@@ -14,6 +14,7 @@ export const orderFiltersSchema = z.object({
   status: z.enum(ORDER_STATUSES).optional().catch(undefined),
   payment: z.enum(PAYMENT_STATUSES).optional().catch(undefined),
   method: z.enum(ALL_PAYMENT_METHODS).optional().catch(undefined),
+  region: z.enum(["pk", "intl"]).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(1000).optional().catch(undefined),
 });
 export type OrderFilters = z.infer<typeof orderFiltersSchema>;
@@ -29,10 +30,12 @@ const rowSchema = z.object({
   payment_status: z.enum(PAYMENT_STATUSES),
   payment_method: z.enum(ALL_PAYMENT_METHODS),
   total_amount: money,
+  country: z.string(),
+  shipping_pending: z.boolean(),
 });
 export type AdminOrderRow = z.infer<typeof rowSchema>;
 
-const ROW_SELECT = "id, order_number, created_at, delivery_name, delivery_phone, city, status, payment_status, payment_method, total_amount";
+const ROW_SELECT = "id, order_number, created_at, delivery_name, delivery_phone, city, status, payment_status, payment_method, total_amount, country, shipping_pending";
 
 /** Characters that would change the meaning of a PostgREST or() filter. */
 function cleanSearch(q: string) {
@@ -45,11 +48,16 @@ export async function listOrders(filters: OrderFilters) {
   if (filters.status) query = query.eq("status", filters.status);
   if (filters.payment) query = query.eq("payment_status", filters.payment);
   if (filters.method) query = query.eq("payment_method", filters.method);
+  if (filters.region === "pk") query = query.eq("country", "PK");
+  if (filters.region === "intl") query = query.neq("country", "PK");
   const q = filters.q ? cleanSearch(filters.q) : "";
   if (q) {
     const digits = q.replace(/\D/g, "");
     const parts = [`order_number.ilike.*${q.toUpperCase()}*`, `delivery_name.ilike.*${q}*`];
-    if (digits.length >= 4) parts.push(`delivery_phone.ilike.*${digits.replace(/^92/, "0")}*`);
+    if (digits.length >= 4) {
+      parts.push(`delivery_phone.ilike.*${digits.replace(/^92/, "0")}*`);
+      if (!/^0/.test(digits)) parts.push(`delivery_phone.ilike.*${digits}*`);
+    }
     query = query.or(parts.join(","));
   }
   const from = (page - 1) * ADMIN_PAGE_SIZE;
@@ -104,6 +112,7 @@ const detailSchema = rowSchema.extend({
   discount_amount: money,
   delivery_charge: money,
   coupon_code: z.string().nullable(),
+  payment_link: z.string().nullable(),
   order_items: z.array(
     z.object({
       id: z.string().uuid(),
@@ -157,7 +166,7 @@ export async function getAdminOrder(orderNumber: string): Promise<AdminOrderDeta
   const { data, error } = await supabase
     .from("orders")
     .select(
-      `${ROW_SELECT}, user_id, customer_email, delivery_address, province, postal_code, notes, subtotal, discount_amount, delivery_charge, coupon_code,
+      `${ROW_SELECT}, user_id, customer_email, delivery_address, province, postal_code, notes, subtotal, discount_amount, delivery_charge, coupon_code, payment_link,
        order_items(id, product_name, product_slug, sku, size, color, image_url, unit_price, quantity, line_total),
        order_status_history(from_status, to_status, note, created_at, changed_by_profile:profiles!order_status_history_changed_by_fkey(full_name, email)),
        payments(id, seq, method, amount, status, transaction_id, receipt_path, customer_note, review_note, submitted_at, reviewed_at, created_at, reviewer:profiles!payments_reviewed_by_fkey(full_name, email))`,
@@ -202,6 +211,16 @@ const queueSchema = z.object({
   }),
 });
 export type PaymentQueueItem = z.infer<typeof queueSchema> & { receiptUrl: string | null };
+
+/**
+ * Cancels international orders left unpaid for 7 days (stock goes back).
+ * Runs when an admin opens the orders list; failures never block the page.
+ */
+export async function expireUnpaidInternationalOrders(days = 7): Promise<number> {
+  const { data, error } = await (await createClient()).rpc("expire_unpaid_international_orders", { p_days: days });
+  if (error) return 0;
+  return typeof data === "number" ? data : 0;
+}
 
 /** Wallet payments waiting for review (oldest first, so nobody waits too long). */
 export async function paymentsToVerify(): Promise<PaymentQueueItem[]> {

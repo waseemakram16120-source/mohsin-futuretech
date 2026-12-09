@@ -4,9 +4,9 @@ import { AdminOrderTable, AdminPageHeader } from "@/components/admin/ui";
 import { inputClasses } from "@/components/forms/Field";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/States";
-import { PAYMENT_METHOD_LABELS, PAYMENT_METHODS } from "@/config/store";
+import { INTERNATIONAL_PAYMENT_METHODS, PAYMENT_METHOD_LABELS, PAYMENT_METHODS } from "@/config/store";
 import { requireAdmin } from "@/lib/admin/auth";
-import { listOrders, orderFiltersSchema } from "@/lib/admin/orders";
+import { expireUnpaidInternationalOrders, listOrders, orderFiltersSchema } from "@/lib/admin/orders";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, PAYMENT_STATUSES, PAYMENT_STATUS_LABELS } from "@/lib/domain";
 
 export const metadata: Metadata = { title: "Orders" };
@@ -17,13 +17,15 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
   await requireAdmin("/admin/orders");
   const raw = await searchParams;
   const one = (k: string) => (typeof raw[k] === "string" && raw[k] !== "" ? (raw[k] as string) : undefined);
-  const filters = orderFiltersSchema.parse({ q: one("q"), status: one("status"), payment: one("payment"), method: one("method"), page: one("page") });
+  const filters = orderFiltersSchema.parse({ q: one("q"), status: one("status"), payment: one("payment"), method: one("method"), region: one("region"), page: one("page") });
+  // International orders unpaid for 7 days are cancelled (stock goes back).
+  await expireUnpaidInternationalOrders();
   const { rows, total, page, pageSize } = await listOrders(filters);
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  const filtered = Boolean(filters.q || filters.status || filters.payment || filters.method);
+  const filtered = Boolean(filters.q || filters.status || filters.payment || filters.method || filters.region);
   const pageHref = (p: number) => {
     const sp = new URLSearchParams();
-    for (const k of ["q", "status", "payment", "method"] as const) if (filters[k]) sp.set(k, String(filters[k]));
+    for (const k of ["q", "status", "payment", "method", "region"] as const) if (filters[k]) sp.set(k, String(filters[k]));
     if (p > 1) sp.set("page", String(p));
     const s = sp.toString();
     return `/admin/orders${s ? `?${s}` : ""}`;
@@ -33,7 +35,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
     <div>
       <AdminPageHeader title="Orders" description={`${total.toLocaleString("en-PK")} order${total === 1 ? "" : "s"}${filtered ? " match your filters" : ""}.`} />
 
-      <form method="get" className="mb-6 grid gap-3 rounded-card border border-stone bg-surface p-4 sm:grid-cols-2 xl:grid-cols-[1fr_repeat(3,11rem)_auto]" role="search" aria-label="Filter orders">
+      <form method="get" className="mb-6 grid gap-3 rounded-card border border-stone bg-surface p-4 sm:grid-cols-2 xl:grid-cols-[1fr_repeat(4,10rem)_auto]" role="search" aria-label="Filter orders">
         <div>
           <label htmlFor="f-q" className="text-xs font-medium text-ink-soft">
             Search
@@ -72,11 +74,21 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
           </label>
           <select id="f-method" name="method" defaultValue={filters.method ?? ""} className={inputClasses(false)}>
             <option value="">All</option>
-            {PAYMENT_METHODS.map((m) => (
+            {[...PAYMENT_METHODS, ...INTERNATIONAL_PAYMENT_METHODS].map((m) => (
               <option key={m} value={m}>
                 {PAYMENT_METHOD_LABELS[m]}
               </option>
             ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="f-region" className="text-xs font-medium text-ink-soft">
+            Delivery
+          </label>
+          <select id="f-region" name="region" defaultValue={filters.region ?? ""} className={inputClasses(false)}>
+            <option value="">All</option>
+            <option value="pk">Pakistan</option>
+            <option value="intl">Worldwide</option>
           </select>
         </div>
         <div className="flex items-end gap-2">

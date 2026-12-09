@@ -1,3 +1,4 @@
+import { POLICY_PAGES } from "@/config/policies";
 import type { Category } from "@/lib/catalog/mappers";
 
 export interface NavLink {
@@ -19,12 +20,14 @@ export function buildPrimaryNav(categories: Category[]): NavLink[] {
 
 export const HELP_LINKS: NavLink[] = [
   { label: "Track your order", href: "/track" },
-  { label: "Shipping & returns", href: "/shipping-returns" },
   { label: "Size guide", href: "/size-guide" },
   { label: "Contact us", href: "/contact" },
 ];
 
+/** Every policy page, in the footer's "Policies" column. */
+export const POLICY_LINKS: NavLink[] = POLICY_PAGES.map((p) => ({ label: p.title, href: p.path }));
+
 export const LEGAL_LINKS: NavLink[] = [
   { label: "Privacy policy", href: "/privacy" },
-  { label: "Terms of service", href: "/terms" },
+  { label: "Terms & conditions", href: "/terms" },
 ];

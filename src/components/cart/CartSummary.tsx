@@ -31,7 +31,18 @@ export function FreeDeliveryProgress({ totals, freeDeliveryMin }: { totals: Tota
   );
 }
 
-export function TotalsTable({ totals, couponCode, children }: { totals: Totals; couponCode?: string | null; children?: ReactNode }) {
+export function TotalsTable({
+  totals,
+  couponCode,
+  children,
+  deliveryPending = false,
+}: {
+  totals: Totals;
+  couponCode?: string | null;
+  children?: ReactNode;
+  /** International order: the shipping fee is confirmed by the store later. */
+  deliveryPending?: boolean;
+}) {
   return (
     <dl className="space-y-3 text-sm" data-testid="totals">
       <div className="flex justify-between">
@@ -47,12 +58,14 @@ export function TotalsTable({ totals, couponCode, children }: { totals: Totals; 
         </div>
       ) : null}
       <div className="flex justify-between">
-        <dt className="text-ink-soft">Delivery</dt>
-        <dd className="tabular-nums" data-testid="delivery">{totals.delivery === 0 ? "Free" : formatPrice(totals.delivery)}</dd>
+        <dt className="text-ink-soft">{deliveryPending ? "Shipping" : "Delivery"}</dt>
+        <dd className="tabular-nums" data-testid="delivery">
+          {deliveryPending ? "To be confirmed" : totals.delivery === 0 ? "Free" : formatPrice(totals.delivery)}
+        </dd>
       </div>
       {children}
       <div className="flex justify-between border-t border-stone pt-3 text-base font-semibold">
-        <dt>Total</dt>
+        <dt>{deliveryPending ? "Total before shipping" : "Total"}</dt>
         <dd className="tabular-nums" data-testid="total">{formatPrice(totals.total)}</dd>
       </div>
     </dl>
