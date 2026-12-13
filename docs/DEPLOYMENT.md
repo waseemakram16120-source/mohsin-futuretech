@@ -63,7 +63,7 @@ design is not part of this release.
 ## 2. Create the database (migrations)
 
 The whole database — tables, security rules (RLS), functions and the two
-storage buckets — is in `supabase/migrations/`, 12 files applied in name order.
+storage buckets — is in `supabase/migrations/`, 15 files applied in name order.
 
 **Option A — Supabase CLI (recommended).** On a computer with Node.js 20+ and
 the repository cloned:
@@ -84,8 +84,10 @@ npx supabase link --project-ref <your-project-ref>
 npx supabase db push --dry-run
 ```
 
-The dry run must list all 12 migrations, from `20261126000001_schema.sql` to
-`20261130000012_live_chat.sql`. Then apply them:
+The dry run must list all 15 migrations, from `20261126000001_schema.sql` to
+`20261209000015_worldwide_orders.sql`. On a database that already has the
+first 12, it lists only the new ones (13 policies & contact, 14 product
+reviews, 15 worldwide orders). Then apply them:
 
 ```bash
 npx supabase db push
@@ -206,6 +208,21 @@ where email = 'owner@example.com';
 ```
 
 **Check:** `/admin` shows the Dashboard; a non-admin account sees "Access denied".
+
+**Staging (test site) admin.** The staging database is separate from
+production, so an account made on the live site is not an admin on the test
+site (and the other way round). To make someone admin on staging:
+
+1. On the **Preview / test site**, **Create account** with their email (or
+   sign in if it already exists there).
+2. In the **staging** Supabase project's SQL Editor (never production), run:
+
+   ```sql
+   update public.profiles set role = 'admin' where email = 'owner@example.com';
+   ```
+3. Sign out and in again on the test site, then open `/admin`.
+
+The owner's email is already admin on staging.
 
 ## 6. Set up the shop (Admin)
 

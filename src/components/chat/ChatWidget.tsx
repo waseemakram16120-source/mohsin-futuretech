@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { OPEN_CHAT_EVENT } from "@/config/features";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { inputClasses } from "@/components/forms/Field";
 import { Button } from "@/components/ui/Button";
@@ -121,6 +122,17 @@ export function ChatWidget({ storeName, hours, whatsappHref }: { storeName: stri
     );
     return () => window.clearTimeout(id);
   }, [open, lastId, pathname, fetchChat, state]);
+
+  // Other parts of the page (the home "Live chat" card) can open the panel.
+  const openRef = useRef(openPanel);
+  useEffect(() => {
+    openRef.current = openPanel;
+  });
+  useEffect(() => {
+    const onOpen = () => void openRef.current();
+    window.addEventListener(OPEN_CHAT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpen);
+  }, []);
 
   // Keep the newest message in view.
   useEffect(() => {

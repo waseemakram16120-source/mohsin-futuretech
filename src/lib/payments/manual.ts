@@ -24,8 +24,9 @@ export type EvidenceResult =
 export async function submitEvidence(orderNumber: string, fields: EvidenceFields, receipt: File): Promise<EvidenceResult> {
   const order = await authorisedOrder(orderNumber);
   if (!order) return { ok: false, status: 404, message: "Order not found." };
-  if (!isGatewayMethod(order.payment_method)) return { ok: false, ...EVIDENCE_ERRORS.cod_no_evidence };
-  if (walletMode(order.payment_method) !== "manual") {
+  const linkOrder = order.payment_method === "payment_link";
+  if (!linkOrder && !isGatewayMethod(order.payment_method)) return { ok: false, ...EVIDENCE_ERRORS.cod_no_evidence };
+  if (!linkOrder && isGatewayMethod(order.payment_method) && walletMode(order.payment_method) !== "manual") {
     return { ok: false, status: 409, message: "This order is paid online. Please use the Pay button on your order page." };
   }
 

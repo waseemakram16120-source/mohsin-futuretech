@@ -6,6 +6,7 @@ import { MobileMenu } from "@/components/layout/MobileMenu";
 import { Footer } from "@/components/layout/Footer";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { mergeSettings } from "@/lib/catalog/mappers";
+import { paymentMarks } from "@/lib/payments/marks";
 import { productCard } from "./fixtures";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
@@ -85,7 +86,7 @@ describe("MobileMenu", () => {
 
 describe("Footer and WhatsApp", () => {
   it("lists the enabled payment methods and the configured contact details", () => {
-    render(<Footer settings={mergeSettings({ support_email: "hello@shop.pk" })} shopLinks={[]} paymentMethods={["cod", "jazzcash", "easypaisa"]} />);
+    render(<Footer settings={mergeSettings({ support_email: "hello@shop.pk" })} shopLinks={[]} paymentMarks={paymentMarks(["cod", "jazzcash", "easypaisa"], [])} />);
     const methods = screen.getByRole("list", { name: "Payment methods" });
     expect(within(methods).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       "Cash on Delivery",
@@ -93,6 +94,19 @@ describe("Footer and WhatsApp", () => {
       "Easypaisa",
     ]);
     expect(screen.getByRole("link", { name: "hello@shop.pk" })).toHaveAttribute("href", "mailto:hello@shop.pk");
+  });
+
+  it("links every policy page", () => {
+    render(<Footer settings={mergeSettings(null)} shopLinks={[]} paymentMarks={paymentMarks(["cod"], [])} />);
+    for (const [name, href] of [
+      ["Shipping policy", "/shipping-policy"],
+      ["Return policy", "/return-policy"],
+      ["Refund policy", "/refund-policy"],
+      ["Privacy policy", "/privacy"],
+      ["Terms & conditions", "/terms"],
+    ]) {
+      expect(screen.getAllByRole("link", { name })[0]).toHaveAttribute("href", href);
+    }
   });
 
   it("hides the floating WhatsApp button without a number", () => {

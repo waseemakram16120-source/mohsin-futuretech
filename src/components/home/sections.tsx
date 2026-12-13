@@ -1,10 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { GATEWAY_METHODS, PAYMENT_METHOD_LABELS } from "@/config/store";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ProductImage } from "@/components/product/ProductImage";
 import { ButtonLink } from "@/components/ui/Button";
-import { Icon, type IconName } from "@/components/ui/Icon";
+import { Icon } from "@/components/ui/Icon";
 import type { Category, ProductCardData } from "@/lib/catalog/mappers";
 import { cn } from "@/lib/cn";
 import { formatPrice } from "@/lib/format";
@@ -136,32 +135,6 @@ export function Hero({ freeDeliveryMin, images }: { freeDeliveryMin: number; ima
 }
 
 /* ------------------------------ Trust strip ------------------------------ */
-
-export function TrustStrip({ freeDeliveryMin }: { freeDeliveryMin: number }) {
-  const items: Array<{ icon: IconName; title: string; text: string }> = [
-    { icon: "truck", title: "Nationwide delivery", text: `Free on orders of ${formatPrice(freeDeliveryMin)} or more` },
-    { icon: "cash", title: "Cash on Delivery", text: "Pay when your parcel arrives" },
-    { icon: "wallet", title: "Mobile wallets", text: GATEWAY_METHODS.map((m) => PAYMENT_METHOD_LABELS[m]).join(" · ") },
-    { icon: "shield", title: "Secure payments", text: "Pay on the wallet’s own secure page" },
-  ];
-  return (
-    <section aria-label="Why shop with us" className="border-b border-stone bg-surface">
-      <ul className="container-page grid grid-cols-2 gap-x-4 gap-y-6 py-6 sm:py-8 lg:grid-cols-4">
-        {items.map((item) => (
-          <li key={item.title} className="flex items-start gap-3">
-            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
-              <Icon name={item.icon} className="size-5" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold">{item.title}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted sm:text-[0.8125rem]">{item.text}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
 /* ------------------------------ Categories ------------------------------- */
 

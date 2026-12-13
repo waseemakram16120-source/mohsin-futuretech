@@ -71,6 +71,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    // The combined "Shipping & returns" page was split into separate policy
+    // pages; keep old links and bookmarks working.
+    return [{ source: "/shipping-returns", destination: "/shipping-policy", permanent: true }];
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

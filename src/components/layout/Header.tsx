@@ -1,21 +1,22 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
-import { formatPrice } from "@/lib/format";
 import { CartLink, WishlistLink } from "./HeaderCounts";
 import { Logo } from "./Logo";
 import { MobileMenu } from "./MobileMenu";
 import type { NavLink } from "./nav";
 
-export function AnnouncementBar({ freeDeliveryMin }: { freeDeliveryMin: number }) {
+/** Top line. Text from Admin → Settings, else src/config/policies.ts. */
+export function AnnouncementBar({ text }: { text: string }) {
+  if (!text) return null;
   return (
     <div className="bg-ink text-surface">
-      <p className="container-page flex h-9 items-center justify-center gap-2 text-center text-xs tracking-wide sm:text-[0.8125rem]">
-        <Icon name="truck" className="hidden size-4 sm:block" />
-        <span>
-          Free delivery on orders of {formatPrice(freeDeliveryMin)} or more
-          <span className="hidden sm:inline"> · Cash on Delivery across Pakistan</span>
-        </span>
+      <p
+        className="container-page flex min-h-9 items-center justify-center gap-2 py-1.5 text-center text-xs tracking-wide sm:text-[0.8125rem]"
+        data-testid="announcement"
+      >
+        <Icon name="truck" className="hidden size-4 shrink-0 sm:block" />
+        <span>{text}</span>
       </p>
     </div>
   );

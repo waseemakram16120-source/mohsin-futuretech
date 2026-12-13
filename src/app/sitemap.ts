@@ -7,7 +7,7 @@ export const revalidate = 3600;
 /** Public pages only: catalogue and info pages (never account, checkout or admin). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const fixed = ["/", "/shop", "/new-arrivals", "/sale", "/collections/men", "/collections/women", "/size-guide", "/shipping-returns", "/contact", "/track", "/privacy", "/terms"];
+  const fixed = ["/", "/shop", "/new-arrivals", "/sale", "/collections/men", "/collections/women", "/size-guide", "/shipping-policy", "/return-policy", "/refund-policy", "/contact", "/track", "/privacy", "/terms"];
   const entries: MetadataRoute.Sitemap = fixed.map((path) => ({
     url: `${base}${path === "/" ? "" : path}`,
     changeFrequency: path === "/" || path === "/new-arrivals" || path === "/sale" ? "daily" : "weekly",

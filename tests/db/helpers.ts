@@ -107,9 +107,12 @@ export class Db {
   async placeOrder(opts: {
     userId?: string | null;
     items: Array<{ variant_id: string; quantity: number }>;
-    method?: "cod" | "easypaisa" | "jazzcash";
+    method?: "cod" | "easypaisa" | "jazzcash" | "payment_link";
     coupon?: string | null;
     phone?: string;
+    /** ISO country code; anything but PK is a worldwide order. */
+    country?: string;
+    postalCode?: string;
   }) {
     await this.as("service_role");
     const customer = {
@@ -119,6 +122,9 @@ export class Db {
       address: "House 12, Street 4, Block B, Gulshan-e-Iqbal",
       city: "Karachi",
       province: "Sindh",
+      ...(opts.country && opts.country !== "PK"
+        ? { country: opts.country, city: "London", province: "Greater London", postal_code: opts.postalCode ?? "SW1A 1AA" }
+        : {}),
     };
     const row = await this.one<{ result: OrderResult }>(
       "select public.place_order($1, $2, $3, $4, $5) as result",
@@ -138,6 +144,8 @@ export interface OrderResult {
   payment_method: string;
   payment_status: string;
   status: string;
+  country?: string;
+  shipping_pending?: boolean;
 }
 
 /** Run `fn` inside a transaction that is always rolled back. */

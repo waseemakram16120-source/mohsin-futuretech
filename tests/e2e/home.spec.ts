@@ -44,7 +44,7 @@ test.describe("homepage", () => {
 test.describe("layout", () => {
   test("announcement bar and footer use store settings", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("Free delivery on orders of Rs 5,000 or more").first()).toBeVisible();
+    await expect(page.getByText("Free delivery in Pakistan on orders of Rs 5,000 or more").first()).toBeVisible();
     const footer = page.getByRole("contentinfo");
     await expect(footer.getByRole("list", { name: "Payment methods" }).getByRole("listitem")).toHaveText([
       "Cash on Delivery",
@@ -52,6 +52,9 @@ test.describe("layout", () => {
       "Easypaisa",
     ]);
     await expect(footer.getByRole("link", { name: "support@example.com" })).toBeVisible();
+    await expect(footer.getByTestId("footer-brand")).toHaveText("Makkah Leather");
+    await expect(footer.getByText(/© \d{4} Makkah Leather\. All rights reserved\./)).toBeVisible();
+    await expect(footer).not.toContainText("Mohsin FutureTech");
   });
 
   test("floating WhatsApp button opens a chat with the store number", async ({ page }) => {

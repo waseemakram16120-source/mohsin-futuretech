@@ -3,7 +3,11 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import type { GatewayMethod, PaymentMethod } from "@/config/store";
 import type { StoreSettings } from "@/lib/catalog/mappers";
-import { parsePaymentsConfig, type PaymentsConfig } from "./config";
+import { parsePaymentsConfig, type CardBrand, type PaymentsConfig } from "./config";
+import { cardBrandsToShow } from "./marks";
+
+/** Flip to true in the change that adds a real card provider adapter. */
+const CARD_PROVIDER_REGISTERED = false;
 import { checkoutMethods, walletModeFor, type WalletMode } from "./methods";
 import { blockedProvider } from "./providers/blocked";
 import { testGatewayProvider } from "./providers/test-gateway";
@@ -75,6 +79,16 @@ export function checkoutPaymentMethods(settings: StoreSettings): PaymentMethod[]
     gatewayAvailable: (m) => providerFor(m) !== null,
     wallets: settings.wallets,
   });
+}
+
+/**
+ * Card brands to show as "we accept" marks. Empty until a card gateway is
+ * LIVE: the config switch alone is not enough, a card provider must also be
+ * registered (none exists yet; see docs/PAYMENTS.md).
+ */
+export function acceptedCardBrands(): CardBrand[] {
+  const { cards } = payments().config;
+  return cardBrandsToShow(cards, CARD_PROVIDER_REGISTERED);
 }
 
 /** For admins / docs: why each provider is (un)available. */

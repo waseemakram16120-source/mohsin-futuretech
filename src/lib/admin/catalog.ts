@@ -370,13 +370,19 @@ export interface RawSettings {
   easypaisa_account_number: string | null;
   jazzcash_account_name: string | null;
   jazzcash_account_number: string | null;
+  announcement_text: string | null;
+  policy_shipping: string | null;
+  policy_return: string | null;
+  policy_refund: string | null;
+  policy_privacy: string | null;
+  policy_terms: string | null;
 }
 
 /** The settings row exactly as stored (no fallbacks), for the settings form. */
 export async function getRawSettings(): Promise<RawSettings> {
   const { data, error } = await (await createClient())
     .from("store_settings")
-    .select("store_name, support_phone, support_email, whatsapp_number, store_address, delivery_charge, free_delivery_min, low_stock_threshold, easypaisa_account_name, easypaisa_account_number, jazzcash_account_name, jazzcash_account_number")
+    .select("store_name, support_phone, support_email, whatsapp_number, store_address, delivery_charge, free_delivery_min, low_stock_threshold, easypaisa_account_name, easypaisa_account_number, jazzcash_account_name, jazzcash_account_number, announcement_text, policy_shipping, policy_return, policy_refund, policy_privacy, policy_terms")
     .eq("id", 1)
     .single();
   if (error) throw new Error("Could not load settings", { cause: error });

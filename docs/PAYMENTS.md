@@ -119,6 +119,14 @@ See `.env.example`. Never prefix these with `NEXT_PUBLIC_`.
 | `EASYPAISA_STORE_ID`, `EASYPAISA_HASH_KEY`, `EASYPAISA_API_BASE_URL` | reserved names; final mapping confirmed from the official guide |
 | `PAYMENTS_RECONCILE_SECRET` | ≥ 32 random chars; bearer token for `POST /api/payments/reconcile` |
 | `PAYMENTS_TEST_GATEWAY` | `1` enables the internal **sandbox test gateway** (refused in production) |
+| `PAYMENTS_CARD_BRANDS` | `visa,mastercard` — card marks to show in the footer once cards are live |
+| `PAYMENTS_CARD_GATEWAY_LIVE` | `true` only when a card gateway is live. Card marks also need production + `PAYMENTS_LIVE_ENABLED=true` + a card provider adapter in code (`CARD_PROVIDER_REGISTERED` in `src/lib/payments/registry.ts`, `false` until one exists) |
+
+**Footer payment marks** show only methods that work right now. Logos follow
+the brands' rules by using **official artwork only**: put the official SVG in
+`public/payment-marks/` and set its `artwork` path in
+`src/config/payment-marks.ts`; until then a text badge with the brand name is
+shown (no redrawn logos).
 
 A provider with missing credentials, or whose adapter is not implemented, is
 **disabled and hidden** at checkout — never faked.

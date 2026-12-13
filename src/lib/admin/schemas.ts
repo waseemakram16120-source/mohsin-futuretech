@@ -130,6 +130,13 @@ const optionalText = (max: number) =>
     .max(max, `Keep it under ${max} characters.`)
     .transform((v) => v || null);
 
+/** Policy page text (see src/config/policies.ts for the format). */
+const policyText = z
+  .string()
+  .transform((s) => s.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim())
+  .pipe(z.string().max(20000, "Keep it under 20,000 characters."))
+  .transform((v) => v || null);
+
 export const settingsInputSchema = z.object({
   storeName: trimmed(2, 80, "Enter the store name."),
   supportPhone: optionalText(40),
@@ -156,6 +163,19 @@ export const settingsInputSchema = z.object({
   easypaisaNumber: optionalText(40),
   jazzcashName: optionalText(80),
   jazzcashNumber: optionalText(40),
+  // Optional so older callers keep working; undefined = leave unchanged,
+  // "" = back to the default wording in src/config/policies.ts.
+  announcementText: z
+    .string()
+    .transform((s) => s.replace(/\s+/g, " ").trim())
+    .pipe(z.string().max(160, "Keep it under 160 characters."))
+    .transform((v) => v || null)
+    .optional(),
+  policyShipping: policyText.optional(),
+  policyReturn: policyText.optional(),
+  policyRefund: policyText.optional(),
+  policyPrivacy: policyText.optional(),
+  policyTerms: policyText.optional(),
 });
 
 export function firstIssues(error: z.ZodError): Record<string, string> {

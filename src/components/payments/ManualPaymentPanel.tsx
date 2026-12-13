@@ -45,28 +45,36 @@ function CopyButton({ value, label }: { value: string; label: string }) {
   );
 }
 
+/** Wallet orders pay the store's account; international orders pay a link. */
+export type ManualPaymentSource =
+  | { kind: "wallet"; method: GatewayMethod; account: { accountName: string; accountNumber: string } | null }
+  | { kind: "link"; link: string | null; shippingPending: boolean };
+
 /**
- * Manual EasyPaisa / JazzCash payment (proposal §4). The customer pays the
+ * Manual EasyPaisa / JazzCash payment (proposal §4), and international
+ * orders paid through a payment link (Phase 5). The customer pays the
  * store's account in their wallet app, then submits the Transaction ID and a
  * receipt. The payment stays "Pending Verification" until an admin reviews
  * it; nothing here can mark it approved or paid.
  */
 export function ManualPaymentPanel({
   orderNumber,
-  method,
   amount,
-  account,
+  source,
   initial,
 }: {
   orderNumber: string;
-  method: GatewayMethod;
   amount: number;
-  account: { accountName: string; accountNumber: string } | null;
+  source: ManualPaymentSource;
   initial: ManualPanelState;
 }) {
   const router = useRouter();
   const uid = useId();
-  const label = PAYMENT_METHOD_LABELS[method];
+  const wallet = source.kind === "wallet" ? source : null;
+  const link = source.kind === "link" ? source : null;
+  const account = wallet?.account ?? null;
+  const label = wallet ? PAYMENT_METHOD_LABELS[wallet.method] : "the secure payment link";
+  const refLabel = wallet ? "Transaction ID" : "Payment reference";
   const [state, setState] = useState(initial);
   const [transactionId, setTransactionId] = useState("");
   const [note, setNote] = useState("");
@@ -90,7 +98,8 @@ export function ManualPaymentPanel({
   const approved = state.paymentStatus === "approved" || state.paymentStatus === "paid";
   const pending = state.paymentStatus === "pending_verification";
   const rejected = state.paymentStatus === "rejected";
-  const canSubmit = !closed && !approved && !pending && account !== null;
+  const ready = wallet ? account !== null : Boolean(link?.link) && !link?.shippingPending;
+  const canSubmit = !closed && !approved && !pending && ready;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -144,12 +153,19 @@ export function ManualPaymentPanel({
     message = `Payment approved. Thank you — we received ${formatPrice(amount)} via ${label}.`;
   } else if (pending) {
     tone = "warning";
-    message = `Pending Verification — we received your payment details${state.transactionId ? ` (Transaction ID ${state.transactionId})` : ""}${
+    message = `Pending Verification — we received your payment details${state.transactionId ? ` (${refLabel} ${state.transactionId})` : ""}${
       state.submittedAt ? ` on ${formatDate(state.submittedAt)}` : ""
     }. Our team will check them and confirm your order. Please don't pay again.`;
   } else if (rejected) {
     tone = "danger";
     message = `We could not verify your payment${state.reviewNote ? `: ${state.reviewNote}` : "."} Please check the details and submit them again below.`;
+  } else if (link?.shippingPending) {
+    message =
+      "We're confirming the shipping fee to your country. We'll send your total and a secure payment link on WhatsApp, and they will appear here too.";
+  } else if (link && !link.link) {
+    message = `Your total including shipping is ${formatPrice(amount)}. We'll send your secure payment link shortly on WhatsApp, and it will appear here.`;
+  } else if (link) {
+    message = `Pay ${formatPrice(amount)} with the secure payment link below, then submit your payment reference and receipt.`;
   } else {
     message = `Send ${formatPrice(amount)} to our ${label} account, then submit your Transaction ID and receipt below.`;
   }
@@ -178,8 +194,31 @@ export function ManualPaymentPanel({
         <span>{message}</span>
       </p>
 
-      {canSubmit && account ? (
+      {canSubmit ? (
         <>
+          {link?.link ? (
+            <div className="rounded-card border border-stone p-4 sm:p-5" data-testid="link-instructions">
+              <h3 className="font-semibold">How to pay</h3>
+              <ol className="mt-3 list-decimal space-y-1.5 pl-5 leading-relaxed text-ink-soft">
+                <li>
+                  Open the secure payment link and pay <strong className="text-ink">{formatPrice(amount)}</strong>. Use your order number{" "}
+                  <span className="font-mono">{orderNumber}</span> as the reference if asked.
+                </li>
+                <li>Copy the payment reference from the confirmation and take a screenshot.</li>
+                <li>Submit both below.</li>
+              </ol>
+              <a
+                href={link.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="payment-link"
+                className="mt-4 inline-flex h-12 items-center gap-2 rounded-xs bg-ink px-5 text-sm font-semibold text-surface hover:bg-ink/90"
+              >
+                Pay {formatPrice(amount)} securely <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </div>
+          ) : null}
+          {wallet && account ? (
           <div className="rounded-card border border-stone p-4 sm:p-5" data-testid="wallet-instructions">
             <h3 className="font-semibold">How to pay with {label}</h3>
             <dl className="mt-3 grid gap-2 sm:grid-cols-[10rem_1fr]">
@@ -211,6 +250,7 @@ export function ManualPaymentPanel({
               <li>Submit both below. We never ask for your PIN or OTP.</li>
             </ol>
           </div>
+          ) : null}
 
           <form onSubmit={submit} noValidate className="space-y-4" aria-labelledby={`${uid}-form-title`}>
             <h3 id={`${uid}-form-title`} className="font-semibold">
@@ -218,7 +258,7 @@ export function ManualPaymentPanel({
             </h3>
             <div>
               <label htmlFor={`${uid}-transactionId`} className="font-medium">
-                Transaction ID
+                {refLabel}
               </label>
               <input
                 id={`${uid}-transactionId`}
@@ -300,7 +340,7 @@ export function ManualPaymentPanel({
             </Button>
           </form>
         </>
-      ) : !closed && !approved && !pending && account === null ? (
+      ) : wallet && !closed && !approved && !pending && account === null ? (
         <p className="rounded-card border border-stone p-4 text-ink-soft">
           Our {label} account details are being updated. Please contact us on WhatsApp with your order number and we&rsquo;ll share
           how to pay.
