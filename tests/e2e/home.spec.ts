@@ -52,6 +52,9 @@ test.describe("layout", () => {
       "Easypaisa",
     ]);
     await expect(footer.getByRole("link", { name: "support@example.com" })).toBeVisible();
+    await expect(footer.getByTestId("footer-brand")).toHaveText("Makkah Leather");
+    await expect(footer.getByText(/© \d{4} Makkah Leather\. All rights reserved\./)).toBeVisible();
+    await expect(footer).not.toContainText("Mohsin FutureTech");
   });
 
   test("floating WhatsApp button opens a chat with the store number", async ({ page }) => {

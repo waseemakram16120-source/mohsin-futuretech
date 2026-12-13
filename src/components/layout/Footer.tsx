@@ -41,7 +41,9 @@ export function Footer({
     <footer className="mt-24 bg-ink text-surface">
       <div className="container-page grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]">
         <div>
-          <p className="font-display text-2xl font-semibold">{settings.storeName}</p>
+          <p className="font-display text-2xl font-semibold" data-testid="footer-brand">
+            {storeConfig.footerBrand}
+          </p>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-surface/75">{storeConfig.tagline}</p>
           <p className="mt-6 text-sm text-surface/75">
             Free delivery in Pakistan on orders of {formatPrice(settings.freeDeliveryMin)} or more.
@@ -96,7 +98,7 @@ export function Footer({
       <div className="border-t border-surface/15">
         <div className="container-page flex flex-col gap-3 py-6 text-xs text-surface/65 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {year} {settings.storeName}. All rights reserved.
+            © {year} {storeConfig.footerBrand}. All rights reserved.
           </p>
           <ul className="flex gap-5">
             {LEGAL_LINKS.map((link) => (

@@ -13,6 +13,8 @@
 export const storeConfig = {
   name: "Mohsin FutureTech",
   shortName: "MFT",
+  /** Brand shown in the site footer (client request). */
+  footerBrand: "Makkah Leather",
   tagline: "Modern menswear & womenswear, delivered across Pakistan.",
   currency: "PKR",
   currencySymbol: "Rs",
