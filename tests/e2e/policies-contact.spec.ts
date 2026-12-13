@@ -23,7 +23,7 @@ for (const [title, path] of POLICIES) {
   test(`${title} page renders, links the others and has no WCAG violations`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page.getByTestId("policy-draft")).toBeVisible();
+    await expect(page.getByTestId("policy-draft")).toHaveCount(0);
     const others = page.getByRole("navigation", { name: "Other policies" });
     for (const [t, p] of POLICIES) if (p !== path) await expect(others.getByRole("link", { name: t })).toHaveAttribute("href", p);
     const results = await new AxeBuilder({ page }).withTags(wcag).analyze();

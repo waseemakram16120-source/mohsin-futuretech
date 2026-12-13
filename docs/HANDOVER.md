@@ -64,9 +64,9 @@ Follow [`DEPLOYMENT.md`](DEPLOYMENT.md). In short:
 
 - [ ] Real products, photos, prices and stock (17 sample products exist only on
       test databases).
-- [ ] Approval of the policy wording (Shipping, Return, Refund, Privacy,
-      Terms) — pages show "Draft wording" until `draft: false` in
-      `src/config/policies.ts`.
+- [x] Approval of the policy wording (Shipping, Return, Refund, Privacy,
+      Terms). The "Draft wording" label is off (`draft: false` in
+      `src/config/policies.ts`); set it back to `true` to show it again.
 - [ ] Worldwide shipping details (list: `PENDING_CLIENT_INFO` in
       `src/config/policies.ts`): the rate per country and who pays customs
       duties. The store ships worldwide; rates are confirmed before payment.

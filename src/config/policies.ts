@@ -31,15 +31,15 @@
  *     Cash on Delivery: the customer pays the return delivery fee and is
  *     refunded by JazzCash or Easypaisa.
  *   - Worldwide: ships to every country; rate differs by country and is
- *     confirmed before payment; international customers pay by bank transfer
- *     or a payment link (card payments later).
+ *     confirmed before payment; international customers pay by a secure
+ *     payment link (card payments later).
  * Still to be confirmed (see PENDING_CLIENT_INFO): per-country rates and who
  * pays customs duties.
  */
 
 export const policies = {
   /** true = pages show "Draft wording" until the owner approves the text. */
-  draft: true,
+  draft: false,
   businessHours: "Monday to Saturday, 11 am – 8 pm",
   shippingTimes: {
     pakistan: "8–12 working days",
