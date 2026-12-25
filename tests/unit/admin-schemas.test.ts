@@ -47,6 +47,17 @@ describe("product form", () => {
     expect(errs({ variants: [{ ...variant, stock: "-1" }] })["variants.0.stock"]).toBeDefined();
     expect(errs({ variants: [{ ...variant, colorHex: "navy" }] })["variants.0.colorHex"]).toBeDefined();
   });
+
+  it("reports a too-long detail line on the Details field itself, with its line number", () => {
+    const paragraph = "Upgrade your style with our premium leather jackets, designed to deliver fashion, comfort, and durability. ".repeat(3);
+    // A paragraph of ~330 characters on one line is fine.
+    expect(productInputSchema.safeParse({ ...product, details: `Genuine leather\n${paragraph}` }).success).toBe(true);
+    const r = productInputSchema.safeParse({ ...product, details: `Genuine leather\n${"x".repeat(501)}` });
+    expect(r.success).toBe(false);
+    const errors = firstIssues(r.error!);
+    expect(Object.keys(errors)).toEqual(["details"]);
+    expect(errors.details).toMatch(/^Line 2: Keep each line under 500 characters/);
+  });
 });
 
 describe("coupon form", () => {

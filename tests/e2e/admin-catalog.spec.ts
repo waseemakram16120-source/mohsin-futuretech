@@ -39,7 +39,7 @@ test("product: validate, create with variants, add a photo, edit, archive, delet
   await form.getByLabel("Price (Rs)", { exact: true }).fill("4000");
   await form.getByLabel("Was price (Rs) — shows a Sale badge (optional)").fill("3500");
   await page.getByRole("button", { name: "Create product" }).click();
-  await expect(page.getByTestId("product-message")).toHaveText("Please correct the highlighted fields.");
+  await expect(page.getByTestId("product-message")).toHaveText("Please correct the highlighted fields. 5 problems — marked in red below.");
   await expect(page.getByText("Enter the product name.")).toBeVisible();
   await expect(page.getByText("The 'was' price must be higher than the price (or leave it empty).")).toBeVisible();
 
@@ -194,6 +194,27 @@ test("inventory: add and remove stock with a reason; can't go below zero", async
     { change: -2, note: "Damaged / faulty" },
   ]);
   await expect(page.getByTestId("stock-history")).toContainText(`STK-${t}`);
+});
+
+test("product: every save problem is shown under its field and brought into view", async ({ page }) => {
+  const [p] = await sql<{ id: string; name: string }>("select id, name from products where slug = 'leather-bifold-wallet'");
+  await signInAdmin(page, `/admin/products/${p.id}`);
+  const details = page.getByLabel(/Details \(one per line/);
+  const before = await details.inputValue();
+  await details.fill(`Genuine leather\n${"x".repeat(501)}`);
+  await page.getByRole("button", { name: "Save product" }).click();
+  await expect(page.getByTestId("product-message")).toContainText("1 problem — marked in red below.");
+  await expect(page.getByText("Line 2: Keep each line under 500 characters")).toBeVisible();
+  await expect(details).toHaveAttribute("aria-invalid", "true");
+  await expect(details).toBeFocused();
+  await expect(details).toBeInViewport();
+  // A long paragraph on one line is accepted.
+  await details.fill(`${before}\n${"Upgrade your style with our premium leather wallet, crafted to last. ".repeat(4)}`.trim());
+  await page.getByRole("button", { name: "Save product" }).click();
+  await expect(page.getByTestId("product-message")).toHaveText("Product saved.");
+  const [after] = await sql<{ details: string[] }>("select details from products where id = $1", [p.id]);
+  expect(after.details.at(-1)!.length).toBeGreaterThan(200);
+  await sql("update products set details = $1 where id = $2", [before.split("\n").filter(Boolean), p.id]);
 });
 
 test("coupons: create, validate, and it works in the shop", async ({ page }) => {

@@ -62,7 +62,7 @@ export const productInputSchema = z
     details: z
       .string()
       .transform((s) => s.split("\n").map((l) => l.trim()).filter(Boolean))
-      .pipe(z.array(z.string().max(200, "Each detail line must be under 200 characters.")).max(20, "Up to 20 detail lines.")),
+      .pipe(z.array(z.string().max(500, "Keep each line under 500 characters, or split it into shorter lines.")).max(20, "Up to 20 detail lines.")),
     basePrice: price("price"),
     compareAtPrice: optionalPrice,
     isActive: z.boolean(),
@@ -178,11 +178,21 @@ export const settingsInputSchema = z.object({
   policyTerms: policyText.optional(),
 });
 
+/**
+ * Field → first error message. A problem inside a list of plain values (e.g.
+ * one line of "details") is reported on the field itself, with the line
+ * number, so the form can show it under that field.
+ */
 export function firstIssues(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
   for (const issue of error.issues) {
-    const key = issue.path.map(String).join(".") || "form";
-    out[key] ??= issue.message;
+    const path = issue.path.map(String);
+    let message = issue.message;
+    if (path.length > 1 && /^\d+$/.test(path.at(-1)!) && path[0] !== "variants") {
+      message = `Line ${Number(path.pop()) + 1}: ${message}`;
+    }
+    const key = path.join(".") || "form";
+    out[key] ??= message;
   }
   return out;
 }
