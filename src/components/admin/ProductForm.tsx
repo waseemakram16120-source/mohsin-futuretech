@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { saveProduct } from "@/app/admin/catalog-actions";
 import { FormMessage, inputClasses } from "@/components/forms/Field";
 import { Button } from "@/components/ui/Button";
@@ -53,6 +53,18 @@ export function ProductForm({ product, categories }: { product: AdminProductEdit
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  // After a failed save, bring the first problem into view and focus it.
+  useEffect(() => {
+    if (Object.keys(errors).length === 0) return;
+    const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (first) {
+      first.scrollIntoView({ behavior: "smooth", block: "center" });
+      first.focus({ preventScroll: true });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [errors]);
 
   const [name, setName] = useState(product?.name ?? "");
   const [slug, setSlug] = useState(product?.slug ?? "");
@@ -127,14 +139,18 @@ export function ProductForm({ product, categories }: { product: AdminProductEdit
       setResult({ ok: r.ok, message: r.message });
       if (r.ok && !product && r.id) router.push(`/admin/products/${r.id}?created=1`);
       else if (r.ok) router.refresh();
-      else window.scrollTo({ top: 0, behavior: "smooth" });
+      else if (!r.errors || Object.keys(r.errors).length === 0) window.scrollTo({ top: 0, behavior: "smooth" });
     });
   };
 
   const e = errors;
+  // Problems no field below shows (should not happen, but never hide them).
+  const SHOWN = /^(name|slug|categoryId|audience|description|details|basePrice|compareAtPrice|variants|variants\.\d+\.(size|color|colorHex|sku|stock|priceOverride))$/;
+  const unshown = Object.entries(e).filter(([k]) => !SHOWN.test(k));
   const box = "rounded-card border border-stone bg-surface p-5 sm:p-6";
   return (
     <form
+      ref={formRef}
       onSubmit={(ev) => {
         ev.preventDefault();
         submit();
@@ -143,7 +159,19 @@ export function ProductForm({ product, categories }: { product: AdminProductEdit
       className="space-y-6"
       aria-label={product ? "Edit product" : "New product"}
     >
-      {result ? <FormMessage tone={result.ok ? "success" : "error"} testId="product-message">{result.message}</FormMessage> : null}
+      {result ? (
+        <FormMessage tone={result.ok ? "success" : "error"} testId="product-message">
+          {result.message}
+          {!result.ok && Object.keys(e).length > 0 ? ` ${Object.keys(e).length === 1 ? "1 problem" : `${Object.keys(e).length} problems`} — marked in red below.` : ""}
+          {unshown.length ? (
+            <ul className="mt-1 list-disc pl-5">
+              {unshown.map(([k, m]) => (
+                <li key={k}>{m}</li>
+              ))}
+            </ul>
+          ) : null}
+        </FormMessage>
+      ) : null}
 
       <section className={box} aria-labelledby={id("basics")}>
         <h2 id={id("basics")} className="font-display text-xl">
@@ -185,7 +213,7 @@ export function ProductForm({ product, categories }: { product: AdminProductEdit
           </div>
           <div>
             <L htmlFor={id("category")}>Category</L>
-            <select id={id("category")} value={categoryId} onChange={(ev) => setCategoryId(ev.target.value)} className={cn(inputClasses(false), "mt-1.5")}>
+            <select id={id("category")} value={categoryId} onChange={(ev) => setCategoryId(ev.target.value)} aria-invalid={Boolean(e.categoryId)} aria-describedby={e.categoryId ? id("category-err") : undefined} className={cn(inputClasses(Boolean(e.categoryId)), "mt-1.5")}>
               <option value="">No category</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -194,27 +222,29 @@ export function ProductForm({ product, categories }: { product: AdminProductEdit
                 </option>
               ))}
             </select>
+            <Err id={id("category-err")} msg={e.categoryId} />
           </div>
           <div>
             <L htmlFor={id("audience")}>Department</L>
-            <select id={id("audience")} value={audience} onChange={(ev) => setAudience(ev.target.value as Audience)} className={cn(inputClasses(false), "mt-1.5")}>
+            <select id={id("audience")} value={audience} onChange={(ev) => setAudience(ev.target.value as Audience)} aria-invalid={Boolean(e.audience)} aria-describedby={e.audience ? id("audience-err") : undefined} className={cn(inputClasses(Boolean(e.audience)), "mt-1.5")}>
               {AUDIENCES.map((a) => (
                 <option key={a} value={a}>
                   {AUDIENCE_LABEL[a]}
                 </option>
               ))}
             </select>
+            <Err id={id("audience-err")} msg={e.audience} />
           </div>
           <div className="sm:col-span-2">
             <L htmlFor={id("description")}>Description</L>
-            <textarea id={id("description")} rows={4} value={description} onChange={(ev) => setDescription(ev.target.value)} className={cn(inputClasses(Boolean(e.description)), "mt-1.5 h-auto py-3")} />
+            <textarea id={id("description")} rows={4} value={description} onChange={(ev) => setDescription(ev.target.value)} aria-invalid={Boolean(e.description)} aria-describedby={e.description ? id("description-err") : undefined} className={cn(inputClasses(Boolean(e.description)), "mt-1.5 h-auto py-3")} />
             <Err id={id("description-err")} msg={e.description} />
           </div>
           <div className="sm:col-span-2">
             <L htmlFor={id("details")} optional>
               Details (one per line: fabric, fit, care)
             </L>
-            <textarea id={id("details")} rows={3} value={details} onChange={(ev) => setDetails(ev.target.value)} className={cn(inputClasses(Boolean(e.details)), "mt-1.5 h-auto py-3")} />
+            <textarea id={id("details")} rows={3} value={details} onChange={(ev) => setDetails(ev.target.value)} aria-invalid={Boolean(e.details)} aria-describedby={e.details ? id("details-err") : undefined} className={cn(inputClasses(Boolean(e.details)), "mt-1.5 h-auto py-3")} />
             <Err id={id("details-err")} msg={e.details} />
           </div>
         </div>
@@ -277,7 +307,7 @@ export function ProductForm({ product, categories }: { product: AdminProductEdit
                   <L htmlFor={id(`color-${v.key}`)}>Colour</L>
                   <div className="mt-1.5 flex gap-2">
                     <input id={id(`color-${v.key}`)} value={v.color} onChange={(ev) => setVariant(v.key, { color: ev.target.value })} placeholder="Navy" aria-invalid={Boolean(ve("color"))} className={inputClasses(Boolean(ve("color")))} />
-                    <input type="color" value={v.colorHex} onChange={(ev) => setVariant(v.key, { colorHex: ev.target.value.toUpperCase() })} aria-label={`Swatch colour for ${v.color || "this row"}`} className="h-12 w-12 shrink-0 cursor-pointer rounded-xs border border-stone-strong bg-surface p-1" />
+                    <input type="color" value={v.colorHex} onChange={(ev) => setVariant(v.key, { colorHex: ev.target.value.toUpperCase() })} aria-label={`Swatch colour for ${v.color || "this row"}`} aria-invalid={Boolean(ve("colorHex"))} className="h-12 w-12 shrink-0 cursor-pointer rounded-xs border border-stone-strong bg-surface p-1" />
                   </div>
                   <Err id={id(`color-err-${v.key}`)} msg={ve("color") ?? ve("colorHex")} />
                 </div>
